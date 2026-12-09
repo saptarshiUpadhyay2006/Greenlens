@@ -47,7 +47,7 @@ const RedeemPage = () => {
               </div>
               <div className="h-8 w-px bg-slate-200" />
               <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-100/60 px-3 py-1.5 rounded-xl">
-                <Coins className="w-4 h-4 text-emerald-600 animate-pulse" />
+                <Coins className="w-4 h-4 text-emerald-600" />
                 <span className="text-sm font-black text-emerald-950">{balance === null ? (balanceError ? "unavailable" : "…") : `${balance.toLocaleString(undefined, { maximumFractionDigits: 2 })} GT`}</span>
               </div>
             </div>
@@ -69,7 +69,7 @@ const RedeemPage = () => {
         </div>
 
         {/* Products Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 py-4">
+        <div className="grid grid-cols-1 gap-5 py-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 xl:gap-8">
           {products.map((item) => (
             <ProductCard key={item.id} product={item} />
           ))}

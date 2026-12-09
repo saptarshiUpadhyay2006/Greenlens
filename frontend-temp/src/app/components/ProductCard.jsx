@@ -43,19 +43,19 @@ const ProductCard = ({ product }) => {
       </div>
 
       {/* Action Footer */}
-      <div className="px-6 pb-6 pt-2">
+      <div className="flex items-center justify-between gap-3 px-6 pb-6 pt-2">
+        <p className="flex items-baseline gap-1.5 whitespace-nowrap">
+          <Coins className="h-4 w-4 self-center text-emerald-600" aria-hidden="true" />
+          <span className="text-xl font-black text-emerald-950">{product.price.toLocaleString()}</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-emerald-800/70">GT</span>
+        </p>
         <button
           onClick={handleRedeem}
-          className="w-full relative overflow-hidden group/btn flex items-center justify-between gap-3 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 text-white font-extrabold py-3.5 px-6 rounded-2xl shadow-[0_4px_20px_rgba(16,185,129,0.15)] hover:shadow-[0_8px_30px_rgba(16,185,129,0.25)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-300"
+          aria-label={`Redeem ${product.name} for ${product.price} Green Tokens`}
+          className="group/btn inline-flex items-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 px-5 py-3 text-sm font-extrabold tracking-wide text-white shadow-md transition hover:-translate-y-0.5 hover:from-emerald-700 hover:to-teal-600 hover:shadow-lg"
         >
-          <span className="flex items-center gap-2 text-sm tracking-wide">
-            <Coins className="w-4 h-4 animate-pulse" />
-            Redeem Item
-          </span>
-          <span className="flex items-center gap-1.5 bg-white/20 border border-white/10 px-3 py-1 rounded-xl text-xs font-black tracking-wider shadow-sm">
-            {product.price} GT
-            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
-          </span>
+          Redeem
+          <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/btn:translate-x-1" aria-hidden="true" />
         </button>
       </div>
     </div>

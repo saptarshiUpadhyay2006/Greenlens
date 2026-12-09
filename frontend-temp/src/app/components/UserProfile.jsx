@@ -1,16 +1,31 @@
 'use client';
 
-import { useUser, UserButton, useClerk } from '@clerk/nextjs';
-import { Mail, Phone, Coins, Edit, TrendingUp, Award, Zap, Sun, Car, Trees, ShoppingCart, Leaf, ChevronRight, Activity, Sparkles } from 'lucide-react';
+import { useUser, useClerk } from '@clerk/nextjs';
+import { Mail, Phone, Coins, Edit, TrendingUp, Award, Zap, Sun, Car, Trees, ShoppingCart, Leaf, ChevronRight, Sparkles } from 'lucide-react';
 import { useDashboard } from '../../lib/useDashboard.js';
 import GraphComponent from '../components/GraphComponent';
 import Footer from './Footer';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
+
+const ACTIVITIES = [
+  { href: '/submit/electricity-form', title: 'Electricity bill', badge: 'Bill scan', blurb: 'Scan or enter a monthly bill', Icon: Zap, tone: 'amber' },
+  { href: '/submit/solar-form', title: 'Solar power', badge: 'Proof upload', blurb: 'Log what your panels generate', Icon: Sun, tone: 'orange' },
+  { href: '/submit/transport-form', title: 'Transport', badge: 'Eco travel', blurb: 'Log greener trips', Icon: Car, tone: 'sky' },
+  { href: '/submit/plantation-form', title: 'Tree plantation', badge: 'Photo proof', blurb: 'Log trees you planted', Icon: Trees, tone: 'green' },
+  { href: '/submit/purchase-form', title: 'Eco purchase', badge: 'Self-reported', blurb: 'Solar panels, EVs and other green buys', Icon: ShoppingCart, tone: 'violet' },
+];
+
+// Full class names (not built from strings) so Tailwind can see them.
+const TONES = {
+  amber: { border: 'border-amber-100 hover:border-amber-300', icon: 'border-amber-100 bg-amber-50 text-amber-600', badge: 'border-amber-200/60 bg-amber-100/60 text-amber-800' },
+  orange: { border: 'border-orange-100 hover:border-orange-300', icon: 'border-orange-100 bg-orange-50 text-orange-600', badge: 'border-orange-200/60 bg-orange-100/60 text-orange-800' },
+  sky: { border: 'border-sky-100 hover:border-sky-300', icon: 'border-sky-100 bg-sky-50 text-sky-600', badge: 'border-sky-200/60 bg-sky-100/60 text-sky-800' },
+  green: { border: 'border-green-100 hover:border-green-300', icon: 'border-green-100 bg-green-50 text-green-700', badge: 'border-green-200/60 bg-green-100/60 text-green-800' },
+  violet: { border: 'border-violet-100 hover:border-violet-300', icon: 'border-violet-100 bg-violet-50 text-violet-600', badge: 'border-violet-200/60 bg-violet-100/60 text-violet-800' },
+};
 
 export default function UserProfile() {
-  const router = useRouter();
   const { isLoaded, isSignedIn, user } = useUser();
   const { openUserProfile } = useClerk();
   const { data: dashboard, loading: dashLoading, error: dashError, reload } = useDashboard();
@@ -60,17 +75,6 @@ export default function UserProfile() {
             </h1>
             <p className="text-emerald-800/80 mt-1.5 font-semibold text-sm sm:text-base">Track your carbon footprint and earn Green Tokens for the activity you log.</p>
           </div>
-          <div className="flex items-center gap-3 bg-white/95 p-2 px-3.5 rounded-2xl border border-emerald-500/10 shadow-[0_4px_15px_rgba(0,0,0,0.02)] self-end sm:self-auto hover:border-emerald-500/20 transition-all duration-300">
-            <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider hidden sm:inline">Portal Access</span>
-            <UserButton
-              afterSignOutUrl="/"
-              appearance={{
-                elements: {
-                  avatarBox: "w-10 h-10 border-2 border-emerald-500/40 hover:border-emerald-500 hover:scale-105 transition-all duration-300 shadow-md"
-                }
-              }}
-            />
-          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -86,7 +90,7 @@ export default function UserProfile() {
                     alt="Profile"
                     className="w-28 h-28 rounded-full border-4 border-white shadow-lg ring-4 ring-emerald-500/15 group-hover:ring-emerald-500/30 transition-all duration-300 object-cover"
                   />
-                  <span className="absolute bottom-1 right-2 w-4.5 h-4.5 bg-emerald-500 border-3 border-white rounded-full shadow animate-pulse" />
+                  <span className="absolute bottom-1 right-2 w-4.5 h-4.5 bg-emerald-500 border-3 border-white rounded-full shadow " />
                 </div>
 
                 <h2 className="text-xl font-black text-gray-900 text-center flex items-center gap-1.5 leading-tight">
@@ -125,14 +129,14 @@ export default function UserProfile() {
                 {/* Eco Badge Panel */}
                 <div className="w-full p-4.5 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 rounded-2xl shadow-inner relative overflow-hidden">
                   <div className="absolute top-[-30px] right-[-30px] w-20 h-20 bg-emerald-500/10 rounded-full blur-lg" />
-                  <p className="text-[9px] uppercase font-black text-emerald-800 tracking-widest mb-2">Account</p>
+                  <p className="text-[11px] uppercase font-black text-emerald-800 tracking-widest mb-2">Account</p>
                   <div className="flex items-center gap-2.5">
                     <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0">
                       <Award className="w-5 h-5 text-emerald-700" />
                     </div>
                     <div>
                       <p className="text-sm font-bold text-emerald-950 leading-tight">GreenLens member</p>
-                      <p className="text-[10px] text-emerald-700/80 font-semibold mt-0.5">Your numbers come from your saved activity</p>
+                      <p className="text-xs text-emerald-700/80 font-semibold mt-0.5">Your numbers come from your saved activity</p>
                     </div>
                   </div>
                 </div>
@@ -176,24 +180,18 @@ export default function UserProfile() {
                 </div>
               </div>
 
-              <div className="space-y-3 mt-6 relative z-10">
-                <Link href='/prediction'>
-                  <button className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-extrabold transition-all duration-300 flex items-center justify-center gap-2 shadow-md hover:shadow-emerald-550/25 transform hover:-translate-y-0.5 active:scale-95 text-sm cursor-pointer m-2">
-                    <Sparkles className="w-4 h-4" />
-                    Estimate Token Earnings
-                  </button>
+              <div className="relative z-10 mt-6 space-y-3">
+                <Link href="/submit" className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-extrabold text-emerald-950 shadow-md transition hover:-translate-y-0.5 hover:bg-emerald-50 hover:shadow-lg">
+                  <TrendingUp className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+                  Log activity
                 </Link>
-                <Link href='/store'>
-                  <button className="w-full py-3 bg-white/10 hover:bg-white/20 border border-white/10 hover:border-white/20 backdrop-blur-sm rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2 text-sm cursor-pointer shadow-md m-2">
-                    <Award className="w-4 h-4" />
-                    Redeem Sustainable Rewards
-                  </button>
+                <Link href="/prediction" className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-extrabold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-emerald-400">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  Estimate token earnings
                 </Link>
-                <Link href='/submit'>
-                  <button className="w-full py-3 bg-white text-emerald-950 hover:bg-emerald-50 rounded-xl font-extrabold transition-all duration-300 flex items-center justify-center gap-2 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:scale-95 text-sm cursor-pointer m-2">
-                    <TrendingUp className="w-4 h-4 text-emerald-800" />
-                    Log Activity
-                  </button>
+                <Link href="/store" className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/20">
+                  <Award className="h-4 w-4" aria-hidden="true" />
+                  Redeem rewards
                 </Link>
               </div>
             </div>
@@ -211,106 +209,34 @@ export default function UserProfile() {
                   </h3>
                   <p className="text-gray-600 text-sm font-semibold mt-1">Log your activity to earn tokens</p>
                 </div>
-                <button
-                  onClick={() => router.push('/prediction')}
-                  className="px-4 py-2.5 bg-emerald-600/10 hover:bg-emerald-600 border border-emerald-600/20 hover:border-emerald-600 text-emerald-800 hover:text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-all duration-300 shadow-sm cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Try the Estimator
-                </button>
+                <Link href="/prediction" className="flex items-center gap-1.5 rounded-xl border border-emerald-600/20 bg-emerald-600/10 px-4 py-2.5 text-sm font-bold text-emerald-800 shadow-sm transition hover:bg-emerald-600 hover:text-white">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  Try the estimator
+                </Link>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Electricity Form */}
-                <button onClick={() => router.push('/submit/electricity-form')} className="p-5 bg-white/60 hover:bg-white border border-yellow-100 hover:border-yellow-400/50 rounded-2xl transition-all duration-300 hover:shadow-[0_8px_25px_rgba(234,179,8,0.06)] hover:-translate-y-0.5 group flex items-center justify-between w-full relative overflow-hidden cursor-pointer shadow-sm">
-                  <div className="absolute right-0 top-0 w-24 h-24 bg-yellow-50/40 rounded-full blur-xl pointer-events-none group-hover:bg-yellow-50/70 transition-colors" />
-                  <div className="flex items-center gap-4 relative z-10">
-                    <div className="w-12 h-12 bg-yellow-50 rounded-xl border border-yellow-100 flex items-center justify-center group-hover:bg-yellow-100 group-hover:scale-105 transition-all duration-300 shrink-0 shadow-sm">
-                      <Zap className="w-5 h-5 text-yellow-600 animate-pulse" />
-                    </div>
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-gray-800 text-base">Electricity Bill</h4>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-yellow-700 bg-yellow-100/60 px-1.5 py-0.5 rounded-md border border-yellow-200/50">Bill scan</span>
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {ACTIVITIES.map(({ href, title, badge, blurb, Icon, tone }, i) => (
+                  <li key={href} className={i === ACTIVITIES.length - 1 && ACTIVITIES.length % 2 ? 'sm:col-span-2' : ''}>
+                    <Link
+                      href={href}
+                      className={`group flex h-full items-center justify-between gap-3 rounded-2xl border bg-white/70 p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:p-5 ${TONES[tone].border}`}
+                    >
+                      <div className="flex min-w-0 items-center gap-4">
+                        <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl border transition-transform duration-300 group-hover:scale-105 ${TONES[tone].icon}`}>
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0 text-left">
+                          <h4 className="text-base font-bold leading-tight text-gray-900">{title}</h4>
+                          <span className={`mt-1 inline-block rounded-md border px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${TONES[tone].badge}`}>{badge}</span>
+                          <p className="mt-1 text-sm text-gray-500">{blurb}</p>
+                        </div>
                       </div>
-                      <p className="text-xs text-gray-500 mt-1 font-medium">Energy conservation logs</p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-yellow-600 group-hover:translate-x-1 transition-all duration-300 shrink-0 relative z-10" />
-                </button>
-
-                {/* Solar Form */}
-                <button onClick={() => router.push('/submit/solar-form')} className="p-5 bg-white/60 hover:bg-white border border-orange-100 hover:border-orange-400/50 rounded-2xl transition-all duration-300 hover:shadow-[0_8px_25px_rgba(249,115,22,0.06)] hover:-translate-y-0.5 group flex items-center justify-between w-full relative overflow-hidden cursor-pointer shadow-sm">
-                  <div className="absolute right-0 top-0 w-24 h-24 bg-orange-50/40 rounded-full blur-xl pointer-events-none group-hover:bg-orange-50/70 transition-colors" />
-                  <div className="flex items-center gap-4 relative z-10">
-                    <div className="w-12 h-12 bg-orange-50 rounded-xl border border-orange-100 flex items-center justify-center group-hover:bg-orange-100 group-hover:scale-105 transition-all duration-300 shrink-0 shadow-sm">
-                      <Sun className="w-5 h-5 text-orange-600 animate-pulse" />
-                    </div>
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-gray-800 text-base">Solar Power</h4>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-orange-700 bg-orange-100/60 px-1.5 py-0.5 rounded-md border border-orange-200/50">Proof upload</span>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-1 font-medium">Renewable energy tracking</p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-orange-600 group-hover:translate-x-1 transition-all duration-300 shrink-0 relative z-10" />
-                </button>
-
-                {/* Transport Form */}
-                <button onClick={() => router.push('/submit/transport-form')} className="p-5 bg-white/60 hover:bg-white border border-blue-100 hover:border-blue-400/50 rounded-2xl transition-all duration-300 hover:shadow-[0_8px_25px_rgba(59,130,246,0.06)] hover:-translate-y-0.5 group flex items-center justify-between w-full relative overflow-hidden cursor-pointer shadow-sm">
-                  <div className="absolute right-0 top-0 w-24 h-24 bg-blue-50/40 rounded-full blur-xl pointer-events-none group-hover:bg-blue-50/70 transition-colors" />
-                  <div className="flex items-center gap-4 relative z-10">
-                    <div className="w-12 h-12 bg-blue-50 rounded-xl border border-blue-100 flex items-center justify-center group-hover:bg-blue-100 group-hover:scale-105 transition-all duration-300 shrink-0 shadow-sm">
-                      <Car className="w-5 h-5 text-blue-600 animate-pulse" />
-                    </div>
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-gray-800 text-base">Transport Mode</h4>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-blue-700 bg-blue-100/60 px-1.5 py-0.5 rounded-md border border-blue-200/50">Eco travel</span>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-1 font-medium">Sustainable travel details</p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all duration-300 shrink-0 relative z-10" />
-                </button>
-
-                {/* Plantation Form */}
-                <button onClick={() => router.push('/submit/plantation-form')} className="p-5 bg-white/60 hover:bg-white border border-green-100 hover:border-green-400/50 rounded-2xl transition-all duration-300 hover:shadow-[0_8px_25px_rgba(34,197,94,0.06)] hover:-translate-y-0.5 group flex items-center justify-between w-full relative overflow-hidden cursor-pointer shadow-sm">
-                  <div className="absolute right-0 top-0 w-24 h-24 bg-green-50/40 rounded-full blur-xl pointer-events-none group-hover:bg-green-50/70 transition-colors" />
-                  <div className="flex items-center gap-4 relative z-10">
-                    <div className="w-12 h-12 bg-green-50 rounded-xl border border-green-100 flex items-center justify-center group-hover:bg-green-100 group-hover:scale-105 transition-all duration-300 shrink-0 shadow-sm">
-                      <Trees className="w-5 h-5 text-green-700 animate-pulse" />
-                    </div>
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-gray-800 text-base">Tree Plantation</h4>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-green-700 bg-green-100/60 px-1.5 py-0.5 rounded-md border border-green-200/50">Photo proof</span>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-1 font-medium">Grow the planet logs</p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-green-700 group-hover:translate-x-1 transition-all duration-300 shrink-0 relative z-10" />
-                </button>
-
-                {/* Purchase Form */}
-                <button onClick={() => router.push('/submit/purchase-form')} className="p-5 bg-white/60 hover:bg-white border border-purple-100 hover:border-purple-400/50 rounded-2xl transition-all duration-300 hover:shadow-[0_8px_25px_rgba(168,85,247,0.06)] hover:-translate-y-0.5 group flex items-center justify-between w-full relative overflow-hidden cursor-pointer shadow-sm sm:col-span-2">
-                  <div className="absolute right-0 top-0 w-24 h-24 bg-purple-50/40 rounded-full blur-xl pointer-events-none group-hover:bg-purple-50/70 transition-colors" />
-                  <div className="flex items-center gap-4 relative z-10">
-                    <div className="w-12 h-12 bg-purple-50 rounded-xl border border-purple-100 flex items-center justify-center group-hover:bg-purple-100 group-hover:scale-105 transition-all duration-300 shrink-0 shadow-sm">
-                      <ShoppingCart className="w-5 h-5 text-purple-600 animate-pulse" />
-                    </div>
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-gray-800 text-base">Eco Purchase</h4>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-purple-700 bg-purple-100/60 px-1.5 py-0.5 rounded-md border border-purple-200/50">Self-reported</span>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-1 font-medium">Solar panels, EV, & green purchases</p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-purple-600 group-hover:translate-x-1 transition-all duration-300 shrink-0 relative z-10" />
-                </button>
-              </div>
+                      <ChevronRight className="h-5 w-5 shrink-0 text-gray-400 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* Impact Stats Card */}
@@ -322,28 +248,18 @@ export default function UserProfile() {
               <p className="text-gray-600 text-sm mb-6 font-semibold">Track your cumulative sustainability contributions</p>
 
               {/* Quick Stats */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="flex flex-col items-center text-center p-5 bg-gradient-to-br from-emerald-50/50 to-teal-50/10 hover:from-emerald-50 hover:to-teal-50 border border-emerald-100/60 rounded-2xl transition-all duration-300 transform hover:-translate-y-1 hover:shadow-md cursor-default">
-                  <div className="w-10 h-10 bg-emerald-100/80 rounded-full flex items-center justify-center mb-3 shadow-sm">
-                    <Award className="w-5 h-5 text-emerald-700" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {[
+                  { label: 'Submissions', value: stat(totals?.submissions), Icon: Award, box: 'border-emerald-100 from-emerald-50/70', icon: 'bg-emerald-100 text-emerald-700', num: 'text-emerald-800' },
+                  { label: 'CO₂ saved', value: stat(totals?.co2SavedKg, (x) => `${x.toLocaleString()} kg`), Icon: Leaf, box: 'border-green-100 from-green-50/70', icon: 'bg-green-100 text-green-700', num: 'text-green-800' },
+                  { label: 'Trees planted', value: stat(totals?.treesPlanted), Icon: Trees, box: 'border-teal-100 from-teal-50/70', icon: 'bg-teal-100 text-teal-700', num: 'text-teal-800' },
+                ].map(({ label, value, Icon, box, icon, num }) => (
+                  <div key={label} className={`flex flex-col items-center rounded-2xl border bg-gradient-to-br to-white/40 p-5 text-center transition duration-300 hover:-translate-y-1 hover:shadow-md ${box}`}>
+                    <div className={`mb-3 grid h-10 w-10 place-items-center rounded-full ${icon}`}><Icon className="h-5 w-5" aria-hidden="true" /></div>
+                    <p className={`text-3xl font-black tracking-tight ${num}`}>{value}</p>
+                    <p className="mt-1 text-xs font-bold uppercase tracking-wider text-emerald-800">{label}</p>
                   </div>
-                  <p className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-700 to-teal-850">{stat(totals?.submissions)}</p>
-                  <p className="text-[10px] font-extrabold text-green-700 mt-1 uppercase tracking-wider">Submissions</p>
-                </div>
-                <div className="flex flex-col items-center text-center p-5 bg-gradient-to-br from-green-50/50 to-emerald-50/10 hover:from-green-50 hover:to-emerald-50 border border-green-100/60 rounded-2xl transition-all duration-300 transform hover:-translate-y-1 hover:shadow-md cursor-default">
-                  <div className="w-10 h-10 bg-green-100/80 rounded-full flex items-center justify-center mb-3 shadow-sm">
-                    <Leaf className="w-5 h-5 text-green-700" />
-                  </div>
-                  <p className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-green-700 to-emerald-850">{stat(totals?.co2SavedKg, (x) => `${x.toLocaleString()} kg`)}</p>
-                  <p className="text-[10px] font-extrabold text-green-700 mt-1 uppercase tracking-wider">CO₂ Saved</p>
-                </div>
-                <div className="flex flex-col items-center text-center p-5 bg-gradient-to-br from-teal-50/50 to-lime-50/10 hover:from-teal-50 hover:to-lime-50 border border-teal-100/60 rounded-2xl transition-all duration-300 transform hover:-translate-y-1 hover:shadow-md cursor-default">
-                  <div className="w-10 h-10 bg-teal-100/80 rounded-full flex items-center justify-center mb-3 shadow-sm">
-                    <Trees className="w-5 h-5 text-teal-700" />
-                  </div>
-                  <p className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-teal-700 to-lime-850">{stat(totals?.treesPlanted)}</p>
-                  <p className="text-[10px] font-extrabold text-green-700 mt-1 uppercase tracking-wider">Trees Planted</p>
-                </div>
+                ))}
               </div>
             </div>
           </div>

@@ -2,105 +2,79 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { CheckCircle, Leaf, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, Leaf, Zap, Sun, Car, Trees, ShoppingCart } from 'lucide-react';
 import Footer from '../components/Footer.jsx';
 
+const METHODS = [
+  { id: 'electricity', label: 'Electricity bill', hint: 'Scan or enter a monthly bill and compare it with your history', Icon: Zap },
+  { id: 'solar', label: 'Solar power', hint: 'Log the energy your panels generate, with proof', Icon: Sun },
+  { id: 'transport', label: 'Transport', hint: 'Log a trip and see its emissions', Icon: Car },
+  { id: 'plantation', label: 'Tree plantation', hint: 'Log trees you planted, with a photo', Icon: Trees },
+  { id: 'purchase', label: 'Eco-friendly purchase', hint: 'Solar panels, electric vehicles and similar buys', Icon: ShoppingCart },
+];
+
 export default function MethodSelection() {
-  const [selectedMethod, setSelectedMethod] = useState('');
+  const [selected, setSelected] = useState('');
   const router = useRouter();
 
-  const methods = [
-    { id: 'electricity', label: 'Electricity Bills' },
-    { id: 'solar', label: 'Solar Power' },
-    { id: 'transport', label: 'Transport Mode' },
-    { id: 'plantation', label: 'Tree Plantation' },
-    { id: 'purchase', label: 'Purchase of Eco-Friendly Products' }
-  ];
-
   const handleContinue = () => {
-    if (selectedMethod) router.push(`/submit/${selectedMethod}-form`);
+    if (selected) router.push(`/submit/${selected}-form`);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between">
-      <div className="max-w-3xl w-full mx-auto flex-grow flex flex-col justify-center py-6">
-        
-        {/* Navigation & Header */}
-        <div className="flex justify-start mb-6 w-full">
-          <button
-            onClick={() => router.push("/home")}
-            className="group flex items-center gap-2 text-sm font-bold text-emerald-900 bg-white/60 hover:bg-white border border-white/80 hover:border-emerald-500/20 px-4 py-2.5 rounded-2xl shadow-sm hover:shadow transition-all duration-300"
-          >
-            <ArrowLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1" />
-            Back to Dashboard
-          </button>
-        </div>
-
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col justify-between bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-grow flex-col justify-center py-4">
         <motion.div
-          className="w-full bg-emerald-50/40 rounded-[2.5rem] shadow-2xl p-6 sm:p-10 flex flex-col items-center gap-8 border border-emerald-500/20 backdrop-blur-md"
-          initial={{ opacity: 0, y: 30 }}
+          className="flex w-full flex-col gap-7 rounded-[2rem] border border-emerald-500/20 bg-white/70 p-6 shadow-xl shadow-emerald-900/5 backdrop-blur-md sm:p-10"
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: 'easeOut' }}
+          transition={{ duration: 0.5, ease: 'easeOut' }}
         >
-          <motion.h1
-            className="text-3xl sm:text-4xl md:text-5xl font-black text-emerald-950 text-center tracking-tight"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            Track Your <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600">Green Impact</span>
-          </motion.h1>
-
-          <p className="text-sm sm:text-base text-slate-500 font-semibold text-center -mt-2">
-            Choose an activity below to calculate, verify, and log your carbon reduction on the Sepolia blockchain.
-          </p>
-
-          <div className="w-full flex flex-col gap-4 mt-2">
-            {methods.map((method) => (
-              <motion.label
-                key={method.id}
-                whileHover={{ scale: 1.01 }}
-                transition={{ type: 'spring', stiffness: 250 }}
-                className={`w-full cursor-pointer p-4 rounded-2xl flex items-center justify-between border-2 transition-all duration-300 ${
-                  selectedMethod === method.id
-                    ? 'bg-emerald-50/80 border-emerald-500 text-emerald-950 font-bold shadow-md shadow-emerald-500/5'
-                    : 'bg-white/50 border-white hover:border-emerald-500/20 hover:bg-white/95 text-slate-700'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <input
-                    type="radio"
-                    name="method"
-                    value={method.id}
-                    checked={selectedMethod === method.id}
-                    onChange={() => setSelectedMethod(method.id)}
-                    className="accent-emerald-600 w-5 h-5 cursor-pointer"
-                  />
-                  <span className="text-sm sm:text-base font-bold">
-                    {method.label}
-                  </span>
-                </div>
-                {selectedMethod === method.id && (
-                  <CheckCircle className="w-5 h-5 text-emerald-600" />
-                )}
-              </motion.label>
-            ))}
+          <div className="text-center">
+            <h1 className="text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl md:text-5xl">
+              Log your <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">green activity</span>
+            </h1>
+            <p className="mx-auto mt-3 max-w-xl text-base text-slate-600">
+              Pick what you want to log. We calculate the emissions, you confirm the details, and tokens are awarded for verified activity.
+            </p>
           </div>
 
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+          <fieldset>
+            <legend className="sr-only">Activity type</legend>
+            <div className="grid grid-cols-1 gap-3">
+              {METHODS.map(({ id, label, hint, Icon }) => {
+                const on = selected === id;
+                return (
+                  <label
+                    key={id}
+                    className={`flex cursor-pointer items-center gap-4 rounded-2xl border-2 p-4 transition-all duration-200 focus-within:ring-2 focus-within:ring-emerald-600 focus-within:ring-offset-2 ${
+                      on ? 'border-emerald-500 bg-emerald-50 shadow-md shadow-emerald-500/10' : 'border-transparent bg-white/80 shadow-sm hover:border-emerald-300 hover:bg-white'
+                    }`}
+                  >
+                    <input type="radio" name="method" value={id} checked={on} onChange={() => setSelected(id)} className="sr-only" />
+                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl transition-colors ${on ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-700'}`}>
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-bold text-emerald-950">{label}</span>
+                      <span className="block text-sm text-slate-500">{hint}</span>
+                    </span>
+                    <CheckCircle2 className={`h-6 w-6 shrink-0 transition-opacity ${on ? 'text-emerald-600 opacity-100' : 'opacity-0'}`} aria-hidden="true" />
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <button
+            type="button"
             onClick={handleContinue}
-            disabled={!selectedMethod}
-            className={`w-full h-14 rounded-2xl flex items-center justify-center gap-2 text-white font-extrabold shadow-lg transition-all duration-300 ${
-              selectedMethod
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 shadow-[0_4px_25px_rgba(16,185,129,0.15)]'
-                : 'bg-slate-350 cursor-not-allowed text-slate-400'
-            }`}
+            disabled={!selected}
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 font-extrabold text-white shadow-lg shadow-emerald-600/20 transition hover:from-emerald-700 hover:to-teal-600 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-500 disabled:shadow-none"
           >
-            <Leaf className="w-5 h-5" />
-            Continue to Form
-          </motion.button>
+            <Leaf className="h-5 w-5" aria-hidden="true" />
+            {selected ? 'Continue' : 'Choose an activity to continue'}
+          </button>
         </motion.div>
       </div>
       <Footer />

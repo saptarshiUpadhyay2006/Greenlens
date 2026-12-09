@@ -100,9 +100,10 @@ export default function PurchaseForm() {
             <label className="block text-sm font-medium text-emerald-900 mb-3">
               Purchase Type *
             </label>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-3 min-[430px]:grid-cols-2">
               <button
                 type="button"
+                aria-pressed={purchaseType === 'solar'}
                 onClick={() => setPurchaseType('solar')}
                 className={`py-4 rounded-xl font-medium transition-all cursor-pointer ${
                   purchaseType === 'solar'
@@ -114,6 +115,7 @@ export default function PurchaseForm() {
               </button>
               <button
                 type="button"
+                aria-pressed={purchaseType === 'ev'}
                 onClick={() => setPurchaseType('ev')}
                 className={`py-4 rounded-xl font-medium transition-all cursor-pointer ${
                   purchaseType === 'ev'

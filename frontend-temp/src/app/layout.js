@@ -3,6 +3,7 @@ import './globals.css';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { ClerkProvider } from '@clerk/nextjs';
 import AssistantChat from './components/AssistantChat.jsx';
+import AppChrome from './components/AppChrome.jsx';
 
 const inter = Inter({ subsets: ['latin'], variable: '--nf-inter', display: 'swap' });
 const display = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--nf-display', display: 'swap', weight: ['600', '700', '800'] });
@@ -32,7 +33,7 @@ export default function RootLayout({ children }) {
       <html lang="en" className={`${inter.variable} ${display.variable}`}>
         <body>
           <a href="#main" className="skip-link">Skip to content</a>
-          <div id="main">{children}</div>
+          <div id="main"><AppChrome>{children}</AppChrome></div>
           <AssistantChat />
         </body>
       </html>
