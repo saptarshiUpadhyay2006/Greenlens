@@ -24,7 +24,7 @@ const RedeemPage = () => {
   }, [getToken]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between">
       <div className="max-w-[1400px] w-full mx-auto flex-grow">
         
         {/* Navigation & Header Controls */}
@@ -32,14 +32,14 @@ const RedeemPage = () => {
           {/* Back button */}
           <button
             onClick={() => router.push("/home")}
-            className="group flex items-center gap-2 text-sm font-bold text-emerald-900 bg-white/60 hover:bg-white border border-white/80 hover:border-emerald-500/20 px-4 py-2.5 rounded-2xl shadow-sm hover:shadow transition-all duration-300"
+            className="group flex items-center gap-2 text-sm font-bold text-emerald-900 bg-white hover:bg-white border border-white/80 hover:border-slate-200 px-4 py-2.5 rounded-2xl shadow-sm hover:shadow transition-all duration-300"
           >
             <ArrowLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1" />
             Back to Dashboard
           </button>
 
           {/* Green Tokens Balance Card */}
-          <div className="bg-emerald-50/45 backdrop-blur-xl border border-emerald-500/20 p-3 sm:px-5 rounded-[2rem] shadow-[0_8px_30px_rgba(27,94,32,0.02)] flex items-center gap-4 transition-all duration-300">
+          <div className="bg-white  border border-slate-200 p-3 sm:px-5 rounded-2xl shadow-sm flex items-center gap-4 transition-all duration-300">
             <div className="flex items-center gap-3">
               <div className="flex flex-col text-left">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ecosystem Balance</span>
@@ -61,7 +61,7 @@ const RedeemPage = () => {
             Sustainability Store
           </div>
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-emerald-950 leading-tight mb-4">
-            Shop Sustainably, <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600">Support Our Planet</span>
+            Shop Sustainably, <span className="text-emerald-700">Support Our Planet</span>
           </h1>
           <p className="text-base text-emerald-900/70 font-semibold leading-relaxed">
             Redeem your hard-earned Green Tokens (GT) for eco-friendly products.

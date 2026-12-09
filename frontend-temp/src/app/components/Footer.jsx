@@ -14,7 +14,7 @@ export default function Footer() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.8 }}
-      className="w-full bg-emerald-50/45 backdrop-blur-xl border-t border-emerald-500/20 rounded-t-[3rem] py-12 px-6 sm:px-12 md:px-20 mt-16 relative z-10 shadow-[0_-15px_40px_rgba(27,94,32,0.02)] cursor-default"
+      className="w-full bg-white  border-t border-slate-200 rounded-t-[3rem] py-12 px-6 sm:px-12 md:px-20 mt-16 relative z-10 shadow-sm cursor-default"
     >
       <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-10 pb-8 border-b border-slate-200/50">
         
@@ -24,7 +24,7 @@ export default function Footer() {
             <span className="p-1.5 bg-emerald-100 rounded-xl text-emerald-700">
               <Leaf className="w-5 h-5" />
             </span>
-            <span className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-800 to-teal-900">
+            <span className="text-2xl font-black text-emerald-700">
               GreenLens
             </span>
           </div>
@@ -33,16 +33,16 @@ export default function Footer() {
           </p>
           {/* Social Links */}
           <div className="flex gap-4 justify-center md:justify-start mt-2">
-            <a href="#" className="w-9 h-9 bg-white/80 border border-slate-100 rounded-xl flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:border-emerald-500/30 hover:-translate-y-0.5 shadow-sm transition-all duration-300">
+            <a href="#" className="w-9 h-9 bg-white border border-slate-100 rounded-xl flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:border-emerald-500/30 hover:-translate-y-0.5 shadow-sm transition-all duration-300">
               <Instagram className="w-4 h-4" />
             </a>
-            <a href="#" className="w-9 h-9 bg-white/80 border border-slate-100 rounded-xl flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:border-emerald-500/30 hover:-translate-y-0.5 shadow-sm transition-all duration-300">
+            <a href="#" className="w-9 h-9 bg-white border border-slate-100 rounded-xl flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:border-emerald-500/30 hover:-translate-y-0.5 shadow-sm transition-all duration-300">
               <Linkedin className="w-4 h-4" />
             </a>
-            <a href="#" className="w-9 h-9 bg-white/80 border border-slate-100 rounded-xl flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:border-emerald-500/30 hover:-translate-y-0.5 shadow-sm transition-all duration-300">
+            <a href="#" className="w-9 h-9 bg-white border border-slate-100 rounded-xl flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:border-emerald-500/30 hover:-translate-y-0.5 shadow-sm transition-all duration-300">
               <Twitter className="w-4 h-4" />
             </a>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="w-9 h-9 bg-white/80 border border-slate-100 rounded-xl flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:border-emerald-500/30 hover:-translate-y-0.5 shadow-sm transition-all duration-300">
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="w-9 h-9 bg-white border border-slate-100 rounded-xl flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:border-emerald-500/30 hover:-translate-y-0.5 shadow-sm transition-all duration-300">
               <Github className="w-4 h-4" />
             </a>
           </div>

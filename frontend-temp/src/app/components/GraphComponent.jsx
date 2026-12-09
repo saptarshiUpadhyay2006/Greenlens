@@ -53,8 +53,8 @@ export default function GraphComponent({ data, loading, error }) {
   }, []);
 
   const shell = (children) => (
-    <div className="w-full bg-emerald-50/45 backdrop-blur-xl border border-emerald-500/20 p-6 sm:p-8 mt-8 rounded-[2rem] shadow-[0_15px_50px_rgba(27,94,32,0.04)] relative overflow-hidden group">
-      <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-teal-500 to-emerald-600" />
+    <div className="w-full bg-white  border border-slate-200 p-6 sm:p-8 mt-8 rounded-2xl shadow-sm relative overflow-hidden group">
+      <div className="absolute top-0 left-0 w-2 h-full bg-emerald-600" />
       <h3 className="text-2xl font-black mb-6 text-emerald-950 flex items-center gap-2 relative z-10">
         <BarChart3 className="w-6 h-6 text-emerald-600" />
         Activity & Token Analytics
@@ -92,15 +92,15 @@ export default function GraphComponent({ data, loading, error }) {
     <>
       {/* Stats row, all from stored records */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8 relative z-10">
-        <div className="bg-gradient-to-br from-emerald-50/50 to-teal-50/10 border border-emerald-100/60 p-5 rounded-2xl shadow-sm">
+        <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
           <h4 className="text-xs font-bold text-emerald-800 uppercase tracking-wider">Total tokens earned</h4>
           <p className="text-3xl font-black text-emerald-800 mt-2">{(data.totals?.tokensEarned ?? 0).toLocaleString()}</p>
         </div>
-        <div className="bg-gradient-to-br from-green-50/50 to-emerald-50/10 border border-green-100/60 p-5 rounded-2xl shadow-sm">
+        <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
           <h4 className="text-xs font-bold text-green-800 uppercase tracking-wider">Last month{lastMonth ? ` (${lastMonth.label})` : ""}</h4>
           <p className="text-3xl font-black text-green-800 mt-2">{(lastMonth?.tokens ?? 0).toLocaleString()}</p>
         </div>
-        <div className="bg-gradient-to-br from-lime-50/50 to-lime-50/10 border border-lime-100/60 p-5 rounded-2xl shadow-sm">
+        <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
           <h4 className="text-xs font-bold text-lime-800 uppercase tracking-wider">This month{thisMonth ? ` (${thisMonth.label})` : ""}</h4>
           <p className="text-3xl font-black text-lime-800 mt-2">{(thisMonth?.tokens ?? 0).toLocaleString()}</p>
         </div>
@@ -108,7 +108,7 @@ export default function GraphComponent({ data, loading, error }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
         {/* Monthly tokens */}
-        <div className="bg-white/95 border border-slate-100/80 p-6 rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.02)]">
+        <div className="bg-white border border-slate-100/80 p-6 rounded-2xl shadow-sm">
           <h4 className="text-base font-bold mb-6 text-emerald-950 flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-emerald-600" />
             Tokens earned per month (last 12 months)
@@ -129,7 +129,7 @@ export default function GraphComponent({ data, loading, error }) {
         </div>
 
         {/* Breakdown by activity */}
-        <div className="bg-white/95 border border-slate-100/80 p-6 rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.02)] flex flex-col justify-between">
+        <div className="bg-white border border-slate-100/80 p-6 rounded-2xl shadow-sm flex flex-col justify-between">
           <div>
             <h4 className="text-base font-bold mb-6 text-emerald-950 flex items-center gap-2">
               <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full" />
@@ -162,7 +162,7 @@ export default function GraphComponent({ data, loading, error }) {
         </div>
 
         {/* Electricity history with anomaly markers */}
-        <div className="md:col-span-2 bg-white/95 border border-slate-100/80 p-6 rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.02)]">
+        <div className="md:col-span-2 bg-white border border-slate-100/80 p-6 rounded-2xl shadow-sm">
           <h4 className="text-base font-bold mb-2 text-emerald-950 flex items-center gap-2">
             <Zap className="w-5 h-5 text-yellow-600" />
             Your grid electricity use by bill (kWh)

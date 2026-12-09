@@ -48,7 +48,7 @@ function PersonalisedRecommendations() {
       {data.aiUnavailable && <p className="text-sm text-amber-800 mb-4">The AI writer is unavailable right now, so these come from simple rules.</p>}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {data.recommendations.map((r, i) => (
-          <article key={i} className="bg-white/70 border border-emerald-500/20 rounded-3xl p-6 shadow-sm">
+          <article key={i} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
             <div className="flex items-start justify-between gap-3 mb-2">
               <h3 className="text-lg font-bold text-emerald-950 leading-tight">{r.title}</h3>
               <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${IMPACT_STYLE[r.impact] || IMPACT_STYLE.medium}`}>{r.impact} impact</span>
@@ -117,14 +117,14 @@ const RecommendationPage = () => {
   const router = useRouter();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between">
       <div className="max-w-[1200px] w-full mx-auto flex-grow">
         
         {/* Navigation & Header */}
         <div className="flex justify-between items-center mb-10 w-full">
           <button
             onClick={() => router.push("/home")}
-            className="group flex items-center gap-2 text-sm font-bold text-emerald-900 bg-white/60 hover:bg-white border border-white/80 hover:border-emerald-500/20 px-4 py-2.5 rounded-2xl shadow-sm hover:shadow transition-all duration-300"
+            className="group flex items-center gap-2 text-sm font-bold text-emerald-900 bg-white hover:bg-white border border-white/80 hover:border-slate-200 px-4 py-2.5 rounded-2xl shadow-sm hover:shadow transition-all duration-300"
           >
             <ArrowLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1" />
             Back to Dashboard
@@ -138,7 +138,7 @@ const RecommendationPage = () => {
             Reduction Guide
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-emerald-950 leading-tight mb-4">
-            Recommendations to <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600">Reduce Your Carbon Footprint</span>
+            Recommendations to <span className="text-emerald-700">Reduce Your Carbon Footprint</span>
           </h1>
           <p className="text-base text-emerald-900/70 font-semibold leading-relaxed">
             Adopt these simple daily changes to cut your carbon footprints, live more sustainably, and earn green rewards.
@@ -154,7 +154,7 @@ const RecommendationPage = () => {
           {recommendations.map((rec) => (
             <div
               key={rec.id}
-              className="group flex flex-col justify-between w-full bg-emerald-50/40 backdrop-blur-xl border border-emerald-500/20 rounded-[2rem] shadow-[0_10px_35px_rgba(27,94,32,0.03)] hover:bg-emerald-50/65 hover:shadow-[0_20px_50px_rgba(16,185,129,0.08)] hover:border-emerald-500/35 hover:-translate-y-1.5 transition-all duration-500 p-6 md:p-8 cursor-default"
+              className="group flex flex-col justify-between w-full bg-white  border border-slate-200 rounded-2xl shadow-sm hover:bg-emerald-50/65 hover:shadow-sm hover:border-emerald-500/35 hover:-translate-y-1.5 transition-all duration-500 p-6 md:p-8 cursor-default"
             >
               <div>
                 {/* Image / Icon Container */}
@@ -176,7 +176,7 @@ const RecommendationPage = () => {
 
               {/* Action Button */}
               <div>
-                <button className="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 text-white font-extrabold py-3 px-5 rounded-2xl shadow-md hover:shadow-emerald-500/10 active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-2 text-sm">
+                <button className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-3 px-5 rounded-2xl shadow-md hover:shadow-emerald-500/10 active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-2 text-sm">
                   Learn More
                   <ExternalLink className="w-4 h-4" />
                 </button>

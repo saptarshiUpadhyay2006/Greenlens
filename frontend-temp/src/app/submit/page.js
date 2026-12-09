@@ -22,17 +22,17 @@ export default function MethodSelection() {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] flex-col justify-between bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] px-4 py-10 sm:px-6 lg:px-8">
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col justify-between bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-3xl flex-grow flex-col justify-center py-4">
         <motion.div
-          className="flex w-full flex-col gap-7 rounded-[2rem] border border-emerald-500/20 bg-white/70 p-6 shadow-xl shadow-emerald-900/5 backdrop-blur-md sm:p-10"
+          className="flex w-full flex-col gap-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm  sm:p-10"
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
         >
           <div className="text-center">
             <h1 className="text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl md:text-5xl">
-              Log your <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">green activity</span>
+              Log your <span className="text-emerald-700">green activity</span>
             </h1>
             <p className="mx-auto mt-3 max-w-xl text-base text-slate-600">
               Pick what you want to log. We calculate the emissions, you confirm the details, and tokens are awarded for verified activity.
@@ -48,7 +48,7 @@ export default function MethodSelection() {
                   <label
                     key={id}
                     className={`flex cursor-pointer items-center gap-4 rounded-2xl border-2 p-4 transition-all duration-200 focus-within:ring-2 focus-within:ring-emerald-600 focus-within:ring-offset-2 ${
-                      on ? 'border-emerald-500 bg-emerald-50 shadow-md shadow-emerald-500/10' : 'border-transparent bg-white/80 shadow-sm hover:border-emerald-300 hover:bg-white'
+                      on ? 'border-emerald-500 bg-emerald-50 shadow-md shadow-emerald-500/10' : 'border-transparent bg-white shadow-sm hover:border-emerald-300 hover:bg-white'
                     }`}
                   >
                     <input type="radio" name="method" value={id} checked={on} onChange={() => setSelected(id)} className="sr-only" />
@@ -70,7 +70,7 @@ export default function MethodSelection() {
             type="button"
             onClick={handleContinue}
             disabled={!selected}
-            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 font-extrabold text-white shadow-lg shadow-emerald-600/20 transition hover:from-emerald-700 hover:to-teal-600 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-500 disabled:shadow-none"
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 font-extrabold text-white shadow-lg shadow-emerald-600/20 transition hover:from-emerald-700 hover:to-emerald-600 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-500 disabled:shadow-none"
           >
             <Leaf className="h-5 w-5" aria-hidden="true" />
             {selected ? 'Continue' : 'Choose an activity to continue'}

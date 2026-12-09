@@ -10,7 +10,7 @@ export default function HomePage() {
   // Loading state
   
     return (
-      <div className="min-h-screen w-full">
+      <div className="min-h-[calc(100vh-4rem)] w-full">
        <UserProfile/>
       </div>
     );

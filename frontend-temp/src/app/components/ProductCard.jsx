@@ -11,7 +11,7 @@ const ProductCard = ({ product }) => {
   };
 
   return (
-    <div className="group flex flex-col justify-between w-full bg-emerald-50/40 backdrop-blur-xl border border-emerald-500/10 rounded-[2rem] shadow-[0_10px_35px_rgba(27,94,32,0.03)] hover:bg-emerald-50/65 hover:shadow-[0_20px_50px_rgba(16,185,129,0.08)] hover:border-emerald-500/35 hover:-translate-y-1.5 transition-all duration-500 overflow-hidden cursor-default">
+    <div className="group flex flex-col justify-between w-full bg-white  border border-slate-200 rounded-2xl shadow-sm hover:bg-emerald-50/65 hover:shadow-sm hover:border-emerald-500/35 hover:-translate-y-1.5 transition-all duration-500 overflow-hidden cursor-default">
       <div>
         {/* Image Container */}
         <div className="relative aspect-video w-full overflow-hidden bg-slate-50 border-b border-white/40">
@@ -27,7 +27,7 @@ const ProductCard = ({ product }) => {
         {/* Content Body */}
         <div className="p-6">
           <div className="flex items-center gap-2 mb-3">
-            <span className="inline-flex items-center gap-1 bg-emerald-50/80 border border-emerald-100/80 px-3 py-1 rounded-full text-xs font-semibold text-emerald-800 backdrop-blur-sm">
+            <span className="inline-flex items-center gap-1 bg-emerald-50/80 border border-emerald-100/80 px-3 py-1 rounded-full text-xs font-semibold text-emerald-800 ">
               <Tag className="w-3 h-3 text-emerald-600" />
               {product.ngo}
             </span>
@@ -52,7 +52,7 @@ const ProductCard = ({ product }) => {
         <button
           onClick={handleRedeem}
           aria-label={`Redeem ${product.name} for ${product.price} Green Tokens`}
-          className="group/btn inline-flex items-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 px-5 py-3 text-sm font-extrabold tracking-wide text-white shadow-md transition hover:-translate-y-0.5 hover:from-emerald-700 hover:to-teal-600 hover:shadow-lg"
+          className="group/btn inline-flex items-center gap-2 whitespace-nowrap rounded-2xl bg-emerald-700 px-5 py-3 text-sm font-extrabold tracking-wide text-white shadow-md transition hover:-translate-y-0.5 hover:from-emerald-700 hover:to-emerald-600 hover:shadow-lg"
         >
           Redeem
           <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/btn:translate-x-1" aria-hidden="true" />

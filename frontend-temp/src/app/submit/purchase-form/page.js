@@ -76,28 +76,28 @@ export default function PurchaseForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 text-emerald-700 flex flex-col justify-between">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-12 px-4 text-emerald-700 flex flex-col justify-between">
       <div className="flex-grow mb-12">
         <motion.div
-          className="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-900/5 p-6 sm:p-8"
+          className="max-w-2xl mx-auto gl-card p-5 sm:p-8"
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
+          <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
             <ShoppingCart className="w-6 h-6 text-emerald-700" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-emerald-900">Eco Purchase</h1>
-            <p className="text-emerald-700">Earn tokens for sustainable purchases</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Eco Purchase</h1>
+            <p className="text-slate-600">Earn tokens for sustainable purchases</p>
           </div>
         </div>
 
         <div className="space-y-6">
           {/* Purchase Type Selection */}
           <div>
-            <label className="block text-sm font-medium text-emerald-900 mb-3">
+            <label className="gl-label">
               Purchase Type *
             </label>
             <div className="grid grid-cols-1 gap-3 min-[430px]:grid-cols-2">
@@ -105,10 +105,10 @@ export default function PurchaseForm() {
                 type="button"
                 aria-pressed={purchaseType === 'solar'}
                 onClick={() => setPurchaseType('solar')}
-                className={`py-4 rounded-xl font-medium transition-all cursor-pointer ${
+                className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
                   purchaseType === 'solar'
-                    ? 'bg-emerald-700 text-white shadow-lg'
-                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                    ? 'border-emerald-700 bg-emerald-700 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
                 }`}
               >
                 ☀️ Solar Panel
@@ -117,10 +117,10 @@ export default function PurchaseForm() {
                 type="button"
                 aria-pressed={purchaseType === 'ev'}
                 onClick={() => setPurchaseType('ev')}
-                className={`py-4 rounded-xl font-medium transition-all cursor-pointer ${
+                className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
                   purchaseType === 'ev'
-                    ? 'bg-emerald-700 text-white shadow-lg'
-                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                    ? 'border-emerald-700 bg-emerald-700 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
                 }`}
               >
                 🚗 Electric Vehicle
@@ -137,7 +137,7 @@ export default function PurchaseForm() {
               className="space-y-4"
             >
               <div>
-                <label htmlFor="purchaseform-1" className="block text-sm font-medium text-emerald-900 mb-2">
+                <label htmlFor="purchaseform-1" className="gl-label">
                   Solar Company/Brand *
                 </label>
                 <input id="purchaseform-1"
@@ -145,14 +145,14 @@ export default function PurchaseForm() {
                   required
                   value={formData.solarCompany}
                   onChange={(e) => setFormData({ ...formData, solarCompany: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                  className="gl-input"
                   placeholder="e.g., Tata Solar, Adani Solar"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="purchaseform-2" className="block text-sm font-medium text-emerald-900 mb-2">
+                  <label htmlFor="purchaseform-2" className="gl-label">
                     Panel Capacity (kW) *
                   </label>
                   <input id="purchaseform-2"
@@ -162,13 +162,13 @@ export default function PurchaseForm() {
                     step="0.1"
                     value={formData.panelCapacity}
                     onChange={(e) => setFormData({ ...formData, panelCapacity: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                    className="gl-input"
                     placeholder="e.g., 5.5"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="purchaseform-3" className="block text-sm font-medium text-emerald-900 mb-2">
+                  <label htmlFor="purchaseform-3" className="gl-label">
                     Number of Panels *
                   </label>
                   <input id="purchaseform-3"
@@ -177,14 +177,14 @@ export default function PurchaseForm() {
                     min="1"
                     value={formData.numberOfPanels}
                     onChange={(e) => setFormData({ ...formData, numberOfPanels: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                    className="gl-input"
                     placeholder="e.g., 12"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="purchaseform-4" className="block text-sm font-medium text-emerald-900 mb-2">
+                <label htmlFor="purchaseform-4" className="gl-label">
                   Installation Date *
                 </label>
                 <input id="purchaseform-4"
@@ -192,7 +192,7 @@ export default function PurchaseForm() {
                   required
                   value={formData.installationDate}
                   onChange={(e) => setFormData({ ...formData, installationDate: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                  className="gl-input"
                 />
               </div>
             </motion.div>
@@ -208,7 +208,7 @@ export default function PurchaseForm() {
             >
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="purchaseform-5" className="block text-sm font-medium text-emerald-900 mb-2">
+                  <label htmlFor="purchaseform-5" className="gl-label">
                     EV Brand *
                   </label>
                   <input id="purchaseform-5"
@@ -216,13 +216,13 @@ export default function PurchaseForm() {
                     required
                     value={formData.evBrand}
                     onChange={(e) => setFormData({ ...formData, evBrand: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                    className="gl-input"
                     placeholder="e.g., Tesla, Tata"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="purchaseform-6" className="block text-sm font-medium text-emerald-900 mb-2">
+                  <label htmlFor="purchaseform-6" className="gl-label">
                     Model *
                   </label>
                   <input id="purchaseform-6"
@@ -230,14 +230,14 @@ export default function PurchaseForm() {
                     required
                     value={formData.evModel}
                     onChange={(e) => setFormData({ ...formData, evModel: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                    className="gl-input"
                     placeholder="e.g., Model 3, Nexon EV"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="purchaseform-7" className="block text-sm font-medium text-emerald-900 mb-2">
+                <label htmlFor="purchaseform-7" className="gl-label">
                   Battery Capacity (kWh) *
                 </label>
                 <input id="purchaseform-7"
@@ -247,13 +247,13 @@ export default function PurchaseForm() {
                   step="0.1"
                   value={formData.batteryCapacity}
                   onChange={(e) => setFormData({ ...formData, batteryCapacity: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                  className="gl-input"
                   placeholder="e.g., 40.5"
                 />
               </div>
 
               <div>
-                <label htmlFor="purchaseform-8" className="block text-sm font-medium text-emerald-900 mb-2">
+                <label htmlFor="purchaseform-8" className="gl-label">
                   Vehicle Number *
                 </label>
                 <input id="purchaseform-8"
@@ -261,13 +261,13 @@ export default function PurchaseForm() {
                   required
                   value={formData.vehicleNumber}
                   onChange={(e) => setFormData({ ...formData, vehicleNumber: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                  className="gl-input"
                   placeholder="e.g., MH12AB1234"
                 />
               </div>
 
               <div>
-                <label htmlFor="purchaseform-9" className="block text-sm font-medium text-emerald-900 mb-2">
+                <label htmlFor="purchaseform-9" className="gl-label">
                   Purchase Date *
                 </label>
                 <input id="purchaseform-9"
@@ -275,7 +275,7 @@ export default function PurchaseForm() {
                   required
                   value={formData.purchaseDate}
                   onChange={(e) => setFormData({ ...formData, purchaseDate: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                  className="gl-input"
                 />
               </div>
             </motion.div>
@@ -294,7 +294,7 @@ export default function PurchaseForm() {
           {submitted && result && (
             <div className="p-4 rounded-xl bg-green-50 text-green-900 text-sm space-y-2">
               <p><strong>Saved.</strong> {result.tokensEarned} tokens earned.</p>
-              <button type="button" onClick={() => router.push('/home')} className="underline">Back to dashboard</button>
+              <button type="button" onClick={() => router.push('/home')} className="gl-btn gl-btn-secondary gl-btn-sm">Back to dashboard</button>
             </div>
           )}
 
@@ -302,17 +302,11 @@ export default function PurchaseForm() {
             type="button"
             onClick={handleSubmit}
             disabled={!purchaseType || isSubmitting || submitted}
-            whileHover={{ scale: purchaseType && !isSubmitting ? 1.02 : 1 }}
-            whileTap={{ scale: purchaseType && !isSubmitting ? 0.98 : 1 }}
-            className={`w-full py-4 rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2 transition-all ${
-              purchaseType && !isSubmitting && !submitted
-                ? 'bg-gradient-to-r from-emerald-700 to-emerald-800 text-white cursor-pointer'
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            }`}
+            className="gl-btn gl-btn-primary gl-btn-lg gl-btn-block"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <span className="gl-spinner" aria-hidden="true" />
                 Submitting...
               </>
             ) : submitted ? (

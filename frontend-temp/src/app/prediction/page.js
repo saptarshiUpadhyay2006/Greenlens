@@ -225,24 +225,24 @@ export default function PredictionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f2faf5] via-[#edf7f1] to-[#e4f2f0] py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between relative overflow-hidden">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between relative overflow-hidden">
       {/* Decorative Glow Blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-emerald-400/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[20%] right-[-10%] w-[600px] h-[600px] bg-teal-400/10 rounded-full blur-[130px] pointer-events-none" />
+      <div className="absolute bottom-[20%] right-[-10%] w-[600px] h-[600px] bg-emerald-400/10 rounded-full blur-[130px] pointer-events-none" />
 
       <div className="max-w-[1250px] w-full mx-auto flex-grow relative z-10">
         {/* Navigation & Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <button
             onClick={() => router.push('/home')}
-            className="group flex items-center gap-2 text-sm font-bold text-emerald-950 bg-white/70 hover:bg-white border border-emerald-500/15 hover:border-emerald-500/30 px-4 py-2.5 rounded-2xl shadow-sm hover:shadow transition-all duration-300 cursor-pointer"
+            className="group flex items-center gap-2 text-sm font-bold text-emerald-950 bg-white hover:bg-white border border-emerald-500/15 hover:border-emerald-500/30 px-4 py-2.5 rounded-2xl shadow-sm hover:shadow transition-all duration-300 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1" />
             Back to Dashboard
           </button>
 
           {/* Connection Indicator */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/70 border border-emerald-500/15 text-xs font-bold shadow-sm">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-emerald-500/15 text-xs font-bold shadow-sm">
             <span className={`w-2 h-2 rounded-full ${isApiConnected === null ? 'bg-amber-400 animate-pulse' : isApiConnected ? 'bg-emerald-500' : 'bg-red-400'}`} />
             <span className="text-emerald-900/80">
               {isApiConnected === null ? 'Checking estimator...' : isApiConnected ? 'Estimator online' : 'Estimator offline (no estimate shown)'}
@@ -262,11 +262,11 @@ export default function PredictionPage() {
         {/* Hero Section */}
         <div className="text-center max-w-3xl mx-auto mb-10">
           <div className="inline-flex items-center gap-1.5 bg-emerald-100/60 border border-emerald-200/50 px-4 py-1.5 rounded-full text-xs font-black text-emerald-850 mb-3 uppercase tracking-wide">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
+            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
             What-if Estimator
           </div>
           <h1 className="text-3xl sm:text-5xl font-black text-emerald-950 tracking-tight leading-tight">
-            Green Score & <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600">Token Earnings Predictor</span>
+            Green Score & <span className="text-emerald-700">Token Earnings Predictor</span>
           </h1>
           <p className="text-sm sm:text-base text-emerald-950/70 font-semibold mt-3 max-w-2xl mx-auto">
             Try different energy and transport inputs and see the estimated emissions and tokens. Nothing here is saved: it is a what-if tool, not a submission.
@@ -277,10 +277,10 @@ export default function PredictionPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
           
           {/* Left Panel - Configurations (5 cols) */}
-          <div className="lg:col-span-5 bg-white/60 backdrop-blur-xl border border-emerald-500/20 rounded-[2.5rem] p-6 sm:p-8 shadow-[0_15px_50px_rgba(27,94,32,0.03)] space-y-6">
+          <div className="lg:col-span-5 bg-white  border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
             
             {/* Form Tabs */}
-            <div className="flex bg-emerald-100/40 p-1.5 rounded-2xl border border-emerald-500/10">
+            <div className="flex bg-emerald-100/40 p-1.5 rounded-2xl border border-slate-200">
               <button
                 onClick={() => setActiveTab('electricity')}
                 className={`flex-1 py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-all duration-300 cursor-pointer ${activeTab === 'electricity' ? 'bg-white text-emerald-950 shadow-md' : 'text-emerald-800/70 hover:text-emerald-950'}`}
@@ -481,7 +481,7 @@ export default function PredictionPage() {
             </div>
             
             {/* Quick Action Info Banner */}
-            <div className="p-4 bg-emerald-50/80 border border-emerald-500/10 rounded-2xl text-xs text-emerald-950 flex items-start gap-2.5 shadow-inner">
+            <div className="p-4 bg-emerald-50/80 border border-slate-200 rounded-2xl text-xs text-emerald-950 flex items-start gap-2.5 shadow-inner">
               <Info className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div className="font-semibold leading-relaxed">
                 <strong>Estimates only.</strong> Real rewards are set by the server when you save a bill, trip or plantation, and can differ because they use your own history once you have three bills.
@@ -501,7 +501,7 @@ export default function PredictionPage() {
               <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold">{calcError}</div>
             )}
             {results.electricity.range && isApiConnected && (
-              <div className="p-4 rounded-2xl bg-white/70 border border-emerald-500/15 text-xs text-emerald-950 font-semibold leading-relaxed">
+              <div className="p-4 rounded-2xl bg-white border border-emerald-500/15 text-xs text-emerald-950 font-semibold leading-relaxed">
                 <strong>Electricity reference range: {results.electricity.range.p10_kwh} - {results.electricity.range.p90_kwh} kWh (typical {results.electricity.range.p50_kwh}).</strong>{' '}
                 {results.electricity.range.explanation.text}
                 <span className="block mt-1 italic">{results.electricity.range.explanation.caveat}</span>
@@ -512,14 +512,14 @@ export default function PredictionPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               
               {/* Predicted Token Rewards */}
-              <div className="bg-gradient-to-br from-slate-900 via-emerald-950 to-teal-950 text-white rounded-[2rem] p-6 shadow-xl border border-emerald-900/10 flex flex-col justify-between group overflow-hidden relative min-h-[150px]">
+              <div className="bg-emerald-950 text-white rounded-2xl p-6 shadow-md border border-emerald-900/10 flex flex-col justify-between group overflow-hidden relative min-h-[150px]">
                 <div className="absolute top-[-20px] right-[-20px] w-20 h-20 bg-emerald-500/15 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-all duration-300" />
                 <div className="flex justify-between items-center z-10">
                   <span className="text-xs font-black uppercase tracking-wider text-emerald-300/80">Est. Green Tokens</span>
                   <Sparkles className="w-4.5 h-4.5 text-emerald-400" />
                 </div>
                 <div className="z-10 mt-4">
-                  <span className="text-4xl sm:text-5xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-emerald-100 to-teal-200 tracking-tight">
+                  <span className="text-4xl sm:text-5xl font-black tracking-tight text-white">
                     +{results.totals.tokensEarned}
                   </span>
                   <span className="block text-[10px] text-emerald-300/60 font-bold mt-1 uppercase tracking-widest">Estimate</span>
@@ -527,7 +527,7 @@ export default function PredictionPage() {
               </div>
 
               {/* Carbon Footprint */}
-              <div className="bg-white/70 backdrop-blur-xl border border-emerald-500/15 rounded-[2rem] p-6 shadow-sm flex flex-col justify-between min-h-[150px] transition-all duration-300 hover:shadow-md">
+              <div className="bg-white  border border-emerald-500/15 rounded-2xl p-6 shadow-sm flex flex-col justify-between min-h-[150px] transition-all duration-300 hover:shadow-md">
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-black uppercase tracking-wider text-emerald-950/70">Simulated Footprint</span>
                   <TrendingDown className="w-4.5 h-4.5 text-emerald-600" />
@@ -541,7 +541,7 @@ export default function PredictionPage() {
               </div>
 
               {/* expected Benchmark comparison */}
-              <div className="bg-white/70 backdrop-blur-xl border border-emerald-500/15 rounded-[2rem] p-6 shadow-sm flex flex-col justify-between min-h-[150px] transition-all duration-300 hover:shadow-md">
+              <div className="bg-white  border border-emerald-500/15 rounded-2xl p-6 shadow-sm flex flex-col justify-between min-h-[150px] transition-all duration-300 hover:shadow-md">
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-black uppercase tracking-wider text-emerald-950/70">Expected Baseline</span>
                   <HelpCircle className="w-4.5 h-4.5 text-emerald-600" />
@@ -563,7 +563,7 @@ export default function PredictionPage() {
             </div>
 
             {/* Visual Recharts Footprint Comparison Chart */}
-            <div className="bg-white/70 backdrop-blur-xl border border-emerald-500/15 p-6 rounded-[2.5rem] shadow-sm">
+            <div className="bg-white  border border-emerald-500/15 p-6 rounded-2xl shadow-sm">
               <h3 className="text-base font-extrabold text-emerald-950 mb-5 flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 CO2 Emissions vs. Expected Benchmarks (kg CO2)
@@ -604,7 +604,7 @@ export default function PredictionPage() {
             </div>
 
             {/* Smart AI Suggestions */}
-            <div className="bg-white/70 backdrop-blur-xl border border-emerald-500/15 p-6 rounded-[2.5rem] shadow-sm">
+            <div className="bg-white  border border-emerald-500/15 p-6 rounded-2xl shadow-sm">
               <h3 className="text-base font-extrabold text-emerald-950 mb-5 flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-emerald-600" />
                 Things to try
@@ -612,8 +612,8 @@ export default function PredictionPage() {
 
               <div className="space-y-4">
                 {getSuggestions().map((suggestion, index) => (
-                  <div key={index} className="flex gap-4 p-4 bg-emerald-50/20 border border-emerald-500/5 hover:border-emerald-500/15 rounded-2xl transition-all duration-300">
-                    <div className="w-10 h-10 bg-white border border-emerald-500/10 rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+                  <div key={index} className="flex gap-4 p-4 bg-white border border-emerald-500/5 hover:border-emerald-500/15 rounded-2xl transition-all duration-300">
+                    <div className="w-10 h-10 bg-white border border-slate-200 rounded-xl flex items-center justify-center shrink-0 shadow-sm">
                       {suggestion.icon}
                     </div>
                     <div>

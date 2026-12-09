@@ -54,49 +54,51 @@ export default function TransportForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 text-emerald-700 flex flex-col justify-between">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-12 px-4 text-emerald-700 flex flex-col justify-between">
       <div className="flex-grow mb-12">
         <motion.div
-          className="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-900/5 p-6 sm:p-8"
+          className="max-w-2xl mx-auto gl-card p-5 sm:p-8"
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
+          <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
             <Car className="w-6 h-6 text-emerald-700" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-emerald-900">Transport Mode</h1>
-            <p className="text-emerald-700">Earn tokens for sustainable commuting</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Transport Mode</h1>
+            <p className="text-slate-600">Earn tokens for sustainable commuting</p>
           </div>
         </div>
 
         <div className="space-y-6">
           {/* EV or Not */}
           <div>
-            <label className="block text-sm font-medium text-emerald-900 mb-3">
+            <label className="gl-label">
               Is your vehicle Electric? *
             </label>
             <div className="flex gap-4">
               <button
                 type="button"
+                aria-pressed={isEV === true}
                 onClick={() => setIsEV(true)}
-                className={`flex-1 py-3 rounded-xl font-medium transition-all cursor-pointer ${
+                className={`flex-1 min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
                   isEV === true
-                    ? 'bg-emerald-700 text-white shadow-lg'
-                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                    ? 'border-emerald-700 bg-emerald-700 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
                 }`}
               >
                 Yes, EV
               </button>
               <button
                 type="button"
+                aria-pressed={isEV === false}
                 onClick={() => setIsEV(false)}
-                className={`flex-1 py-3 rounded-xl font-medium transition-all cursor-pointer ${
+                className={`flex-1 min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
                   isEV === false
-                    ? 'bg-emerald-700 text-white shadow-lg'
-                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                    ? 'border-emerald-700 bg-emerald-700 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
                 }`}
               >
                 No, Non-EV
@@ -111,7 +113,7 @@ export default function TransportForm() {
               animate={{ opacity: 1, height: 'auto' }}
               transition={{ duration: 0.3 }}
             >
-              <label className="block text-sm font-medium text-emerald-900 mb-3">
+              <label className="gl-label">
                 Vehicle Type *
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -119,11 +121,12 @@ export default function TransportForm() {
                   <button
                     key={type}
                     type="button"
+                    aria-pressed={vehicleType === type}
                     onClick={() => setVehicleType(type)}
-                    className={`py-3 rounded-xl font-medium transition-all cursor-pointer ${
+                    className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
                       vehicleType === type
-                        ? 'bg-emerald-700 text-white shadow-lg'
-                        : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                        ? 'border-emerald-700 bg-emerald-700 text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
                     }`}
                   >
                     <div className="text-sm capitalize">{type.replace('-', ' ')}</div>
@@ -152,7 +155,7 @@ export default function TransportForm() {
                 step="0.1"
                 value={distance}
                 onChange={(e) => setDistance(e.target.value)}
-                className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 bg-white transition-colors text-emerald-800"
+                className="gl-input"
                 placeholder="e.g., 12.5"
               />
               <p className="text-xs text-emerald-800">
@@ -183,24 +186,18 @@ export default function TransportForm() {
           {submitted && result && (
             <div className="p-4 rounded-xl bg-green-50 text-green-900 text-sm space-y-2">
               <p><strong>Trip saved.</strong> Estimated {result.co2Footprint} kg CO2 for this trip, {result.tokensEarned} tokens earned.</p>
-              <button type="button" onClick={() => router.push('/home')} className="underline">Back to dashboard</button>
+              <button type="button" onClick={() => router.push('/home')} className="gl-btn gl-btn-secondary gl-btn-sm">Back to dashboard</button>
             </div>
           )}
           <motion.button
             type="button"
             onClick={handleSubmit}
             disabled={!vehicleType || isSubmitting || submitted}
-            whileHover={{ scale: vehicleType && !isSubmitting ? 1.02 : 1 }}
-            whileTap={{ scale: vehicleType && !isSubmitting ? 0.98 : 1 }}
-            className={`w-full py-4 rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2 transition-all ${
-              vehicleType && !isSubmitting && !submitted
-                ? 'bg-gradient-to-r from-emerald-700 to-emerald-800 text-white cursor-pointer'
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            }`}
+            className="gl-btn gl-btn-primary gl-btn-lg gl-btn-block"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <span className="gl-spinner" aria-hidden="true" />
                 Submitting...
               </>
             ) : submitted ? (

@@ -109,14 +109,14 @@ const SubmitPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between">
       <div className="max-w-7xl mx-auto flex-grow">
 
         {/* Navigation & Header */}
         <div className="flex justify-between items-center mb-10">
           <button
             onClick={() => router.push("/store")}
-            className="group flex items-center gap-2 text-sm font-bold text-emerald-900 bg-white/60 hover:bg-white border border-white/80 hover:border-emerald-500/20 px-4 py-2.5 rounded-2xl shadow-sm hover:shadow transition-all duration-300"
+            className="gl-btn gl-btn-outline gl-btn-sm"
           >
             <ArrowLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1" />
             Back to Store
@@ -136,7 +136,7 @@ const SubmitPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start mb-12">
 
           {/* Left Column: Form (2/3 width) */}
-          <div className="lg:col-span-2 bg-emerald-50/40 border border-emerald-500/20 rounded-[2rem] shadow-[0_20px_45px_rgba(11,61,46,0.04)] p-6 sm:p-10">
+          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-10">
             <h2 className="text-xl font-extrabold text-emerald-950 mb-6 flex items-center gap-2">
               <span className="p-1.5 bg-emerald-100 rounded-xl text-emerald-700">
                 <User className="w-5 h-5" />
@@ -155,13 +155,13 @@ const SubmitPage = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {/* Select Product */}
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="redeem-1" className="text-xs font-extrabold text-emerald-950 uppercase tracking-wider">Select Product *</label>
+                  <label htmlFor="redeem-1" className="text-xs font-bold text-slate-600 uppercase tracking-wider">Select Product *</label>
                   <div className="relative">
                     <select id="redeem-1"
                       name="productId"
                       value={form.productId}
                       onChange={handleChange}
-                      className={`select select-bordered w-full pl-10 rounded-xl bg-white text-slate-900 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20 ${errors.productId ? "border-rose-450" : ""}`}
+                      className={`gl-input pl-10 ${errors.productId ? "!border-rose-500" : ""}`}
                     >
                       {products.map((p) => (
                         <option key={p.id} value={p.id} className="text-slate-900 bg-white">
@@ -169,13 +169,13 @@ const SubmitPage = () => {
                         </option>
                       ))}
                     </select>
-                    <Package className="absolute left-3.5 top-3.5 w-4 h-4 text-emerald-700/50" />
+                    <Package className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                   </div>
                 </div>
 
                 {/* Quantity */}
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="redeem-2" className="text-xs font-extrabold text-emerald-950 uppercase tracking-wider">Quantity *</label>
+                  <label htmlFor="redeem-2" className="text-xs font-bold text-slate-600 uppercase tracking-wider">Quantity *</label>
                   <div className="relative">
                     <input id="redeem-2"
                       name="quantity"
@@ -183,9 +183,9 @@ const SubmitPage = () => {
                       min="1"
                       value={form.quantity}
                       onChange={handleChange}
-                      className={`input input-bordered w-full pl-10 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20 ${errors.quantity ? "border-rose-450" : ""}`}
+                      className={`gl-input pl-10 ${errors.quantity ? "!border-rose-500" : ""}`}
                     />
-                    <ListOrdered className="absolute left-3.5 top-3.5 w-4 h-4 text-emerald-700/50" />
+                    <ListOrdered className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                   </div>
                   {errors.quantity && <p className="text-xs text-rose-600 font-semibold mt-1">{errors.quantity}</p>}
                 </div>
@@ -204,7 +204,7 @@ const SubmitPage = () => {
                   name="agree"
                   checked={form.agree}
                   onChange={handleChange}
-                  className="checkbox checkbox-emerald rounded-lg border-2 border-emerald-600 checked:bg-emerald-600"
+                  className="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-300 accent-emerald-600"
                 />
                 <label htmlFor="agree" className="text-xs sm:text-sm font-bold text-emerald-950">
                   I authorize GreenLens to spend {totalCost} GT from my balance on this order. *
@@ -217,11 +217,11 @@ const SubmitPage = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 text-white font-extrabold py-4 px-6 rounded-2xl shadow-md hover:shadow-[0_8px_25px_rgba(16,185,129,0.2)] active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="gl-btn gl-btn-primary gl-btn-lg flex-1"
                 >
                   {loading ? (
                     <>
-                      <span className="loading loading-spinner loading-sm" />
+                      <span className="gl-spinner" aria-hidden="true" />
                       Processing...
                     </>
                   ) : (
@@ -235,7 +235,7 @@ const SubmitPage = () => {
                   type="button"
                   onClick={handleReset}
                   disabled={loading}
-                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-6 py-4 rounded-2xl transition-all duration-300 disabled:opacity-50"
+                  className="gl-btn gl-btn-outline gl-btn-lg"
                 >
                   Reset
                 </button>
@@ -258,14 +258,14 @@ const SubmitPage = () => {
           </div>
 
           {/* Right Column: Order Preview Sidebar (1/3 width) */}
-          <div className="bg-emerald-50/40 border border-emerald-500/20 rounded-[2rem] shadow-[0_20px_45px_rgba(11,61,46,0.04)] p-6 sm:p-8 flex flex-col gap-6">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8 flex flex-col gap-6">
             <h3 className="text-lg font-black text-emerald-950 flex items-center gap-2 pb-4 border-b border-slate-100">
               <ReceiptText className="w-5 h-5 text-emerald-600" />
               Order Summary
             </h3>
 
             {/* Selected Product Card Preview */}
-            <div className="bg-white/90 border border-slate-100 rounded-2xl overflow-hidden shadow-sm">
+            <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm">
               <div className="aspect-video relative overflow-hidden bg-slate-50 border-b">
                 <img
                   src={selectedProduct?.image}
@@ -299,7 +299,7 @@ const SubmitPage = () => {
               <div className="h-px bg-slate-100 my-2" />
               <div className="flex justify-between items-center">
                 <span className="text-sm font-black text-emerald-950">Total Cost</span>
-                <span className="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-700 to-teal-600">
+                <span className="text-xl font-black text-emerald-700">
                   {totalCost} GT
                 </span>
               </div>
@@ -347,7 +347,7 @@ const SubmitPage = () => {
 function SubmissionsList({ history }) {
   const { items, loading, error } = history;
   return (
-    <div className="bg-emerald-50/40 border border-emerald-500/20 rounded-[2rem] shadow-[0_20px_45px_rgba(11,61,46,0.04)] p-6 sm:p-8">
+    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8">
       <div className="flex items-center gap-2 pb-4 border-b border-slate-100 mb-6">
         <span className="p-1.5 bg-slate-100 rounded-xl text-slate-700"><ReceiptText className="w-5 h-5" /></span>
         <h3 className="text-lg font-black text-emerald-950">Redemption History</h3>

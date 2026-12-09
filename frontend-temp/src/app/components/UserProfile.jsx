@@ -18,11 +18,11 @@ const ACTIVITIES = [
 
 // Full class names (not built from strings) so Tailwind can see them.
 const TONES = {
-  amber: { border: 'border-amber-100 hover:border-amber-300', icon: 'border-amber-100 bg-amber-50 text-amber-600', badge: 'border-amber-200/60 bg-amber-100/60 text-amber-800' },
-  orange: { border: 'border-orange-100 hover:border-orange-300', icon: 'border-orange-100 bg-orange-50 text-orange-600', badge: 'border-orange-200/60 bg-orange-100/60 text-orange-800' },
-  sky: { border: 'border-sky-100 hover:border-sky-300', icon: 'border-sky-100 bg-sky-50 text-sky-600', badge: 'border-sky-200/60 bg-sky-100/60 text-sky-800' },
-  green: { border: 'border-green-100 hover:border-green-300', icon: 'border-green-100 bg-green-50 text-green-700', badge: 'border-green-200/60 bg-green-100/60 text-green-800' },
-  violet: { border: 'border-violet-100 hover:border-violet-300', icon: 'border-violet-100 bg-violet-50 text-violet-600', badge: 'border-violet-200/60 bg-violet-100/60 text-violet-800' },
+  amber: { border: 'border-slate-200 hover:border-emerald-400', icon: 'border-amber-100 bg-amber-50 text-amber-600', badge: 'border-amber-200/60 bg-amber-100/60 text-amber-800' },
+  orange: { border: 'border-slate-200 hover:border-emerald-400', icon: 'border-orange-100 bg-orange-50 text-orange-600', badge: 'border-orange-200/60 bg-orange-100/60 text-orange-800' },
+  sky: { border: 'border-slate-200 hover:border-emerald-400', icon: 'border-sky-100 bg-sky-50 text-sky-600', badge: 'border-sky-200/60 bg-sky-100/60 text-sky-800' },
+  green: { border: 'border-slate-200 hover:border-emerald-400', icon: 'border-green-100 bg-green-50 text-green-700', badge: 'border-green-200/60 bg-green-100/60 text-green-800' },
+  violet: { border: 'border-slate-200 hover:border-emerald-400', icon: 'border-violet-100 bg-violet-50 text-violet-600', badge: 'border-violet-200/60 bg-violet-100/60 text-violet-800' },
 };
 
 export default function UserProfile() {
@@ -38,7 +38,7 @@ export default function UserProfile() {
   // Loading state
   if (!isLoaded) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 to-green-100">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="animate-pulse flex flex-col items-center gap-4">
           <div className="w-20 h-20 bg-emerald-300 rounded-full shadow-lg"></div>
           <div className="h-4 w-32 bg-emerald-300 rounded"></div>
@@ -50,8 +50,8 @@ export default function UserProfile() {
   // Not signed in
   if (!isSignedIn || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 to-green-100">
-        <div className="text-center p-8 bg-emerald-50/80 backdrop-blur-md rounded-3xl border border-emerald-500/20 shadow-xl">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center p-8 bg-emerald-50/80  rounded-2xl border border-slate-200 shadow-md">
           <p className="text-xl font-bold text-gray-700">Please sign in to view your profile</p>
         </div>
       </div>
@@ -59,16 +59,16 @@ export default function UserProfile() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-[#f5fbf8] via-[#eef7f2] to-[#e4f3f0] p-4 sm:p-8 font-sans relative overflow-hidden">
+    <div className="min-h-screen w-full bg-slate-50 p-4 sm:p-8 font-sans relative overflow-hidden">
       {/* Premium Decorative Glow Blobs */}
       <div className="absolute top-[-20%] left-[-15%] w-[600px] h-[600px] bg-emerald-300/15 rounded-full blur-[130px] pointer-events-none" />
-      <div className="absolute bottom-[10%] right-[-15%] w-[700px] h-[700px] bg-teal-300/15 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-[10%] right-[-15%] w-[700px] h-[700px] bg-emerald-300/15 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute top-[35%] left-[25%] w-[450px] h-[450px] bg-lime-300/80 rounded-full blur-[120px] pointer-events-none opacity-20" />
 
       <div className="w-full relative z-10">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-8 bg-emerald-50/45 backdrop-blur-xl border border-emerald-500/20 p-6 sm:p-8 rounded-[2rem] shadow-[0_15px_50px_rgba(27,94,32,0.04)] relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-emerald-500 to-teal-600" />
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-8 bg-white  border border-slate-200 p-6 sm:p-8 rounded-2xl shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-2 h-full bg-emerald-600" />
           <div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-950 flex items-center gap-2">
               Welcome back, {user.firstName}! 🌿
@@ -81,7 +81,7 @@ export default function UserProfile() {
           {/* Left Column - Profile Card */}
           <div className="lg:col-span-1 space-y-6">
             {/* Profile Info Card */}
-            <div className="bg-emerald-50/45 backdrop-blur-xl rounded-[2rem] border border-emerald-500/20 p-6 shadow-[0_15px_50px_rgba(27,94,32,0.04)] transition-all duration-300 hover:shadow-[0_20px_60px_rgba(27,94,32,0.06)] relative overflow-hidden group">
+            <div className="bg-white  rounded-2xl border border-slate-200 p-6 shadow-sm transition-all duration-300 hover:shadow-sm relative overflow-hidden group">
               <div className="absolute top-[-50px] right-[-50px] w-28 h-28 bg-emerald-500/5 rounded-full blur-xl group-hover:bg-emerald-500/10 transition-all duration-500" />
               <div className="flex flex-col items-center">
                 <div className="relative mb-5">
@@ -90,7 +90,7 @@ export default function UserProfile() {
                     alt="Profile"
                     className="w-28 h-28 rounded-full border-4 border-white shadow-lg ring-4 ring-emerald-500/15 group-hover:ring-emerald-500/30 transition-all duration-300 object-cover"
                   />
-                  <span className="absolute bottom-1 right-2 w-4.5 h-4.5 bg-emerald-500 border-3 border-white rounded-full shadow " />
+                  <span className="absolute bottom-1 right-2 w-4.5 h-4.5 bg-emerald-500 border-3 border-white rounded-full shadow" />
                 </div>
 
                 <h2 className="text-xl font-black text-gray-900 text-center flex items-center gap-1.5 leading-tight">
@@ -103,7 +103,7 @@ export default function UserProfile() {
                 )}
 
                 {/* Contact Info */}
-                <div className="w-full mt-6 space-y-3.5 bg-emerald-50/20 p-4.5 rounded-2xl border border-emerald-500/10 shadow-inner">
+                <div className="w-full mt-6 space-y-3.5 bg-white p-4.5 rounded-2xl border border-slate-200 shadow-inner">
                   <div className="flex items-center gap-3.5 text-sm">
                     <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
                       <Mail className="w-4 h-4 text-emerald-600" />
@@ -127,7 +127,7 @@ export default function UserProfile() {
                 <div className="w-full border-t border-emerald-950/5 my-6" />
 
                 {/* Eco Badge Panel */}
-                <div className="w-full p-4.5 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 rounded-2xl shadow-inner relative overflow-hidden">
+                <div className="w-full p-4.5 bg-emerald-50 border border-slate-200 rounded-2xl shadow-inner relative overflow-hidden">
                   <div className="absolute top-[-30px] right-[-30px] w-20 h-20 bg-emerald-500/10 rounded-full blur-lg" />
                   <p className="text-[11px] uppercase font-black text-emerald-800 tracking-widest mb-2">Account</p>
                   <div className="flex items-center gap-2.5">
@@ -153,9 +153,9 @@ export default function UserProfile() {
             </div>
 
             {/* Green Tokens Card */}
-            <div className="bg-gradient-to-br from-slate-900 via-emerald-950 to-teal-950 rounded-[2rem] shadow-xl p-6 text-white relative overflow-hidden border border-emerald-800/20 shadow-[0_20px_45px_rgba(6,78,59,0.2)]">
+            <div className="bg-emerald-950 rounded-2xl shadow-md p-6 text-white relative overflow-hidden border border-emerald-800/20 shadow-sm">
               <div className="absolute -right-8 -top-8 w-28 h-28 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
-              <div className="absolute -left-8 -bottom-8 w-28 h-28 bg-teal-500/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="absolute -left-8 -bottom-8 w-28 h-28 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
               <div className="flex items-center justify-between mb-5 relative z-10">
                 <h3 className="text-lg font-extrabold tracking-tight text-emerald-300">Green Tokens Ledger</h3>
                 <div className="p-2 bg-white/5 rounded-xl border border-white/10 shadow-inner">
@@ -165,7 +165,7 @@ export default function UserProfile() {
 
               <div className="relative z-10 mb-2">
                 <div className="mb-4">
-                  <div className="text-5xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-emerald-100 to-teal-200 tracking-tight drop-shadow-sm">
+                  <div className="text-5xl font-black tracking-tight text-white">
                     {dashLoading ? '…' : dashboard ? greenTokens.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '–'}
                   </div>
                   <p className="text-xs text-emerald-300/80 font-bold tracking-wide mt-2">
@@ -189,7 +189,7 @@ export default function UserProfile() {
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                   Estimate token earnings
                 </Link>
-                <Link href="/store" className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/20">
+                <Link href="/store" className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 py-3 text-sm font-bold text-white  transition hover:bg-white/20">
                   <Award className="h-4 w-4" aria-hidden="true" />
                   Redeem rewards
                 </Link>
@@ -200,7 +200,7 @@ export default function UserProfile() {
           {/* Right Column - Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Earn Tokens Section */}
-            <div className="bg-emerald-50/45 backdrop-blur-xl rounded-[2rem] border border-emerald-500/20 p-6 sm:p-8 shadow-[0_15px_50px_rgba(27,94,32,0.04)] transition-all duration-300 hover:shadow-[0_20px_60px_rgba(27,94,32,0.06)]">
+            <div className="bg-white  rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm transition-all duration-300 hover:shadow-sm">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                 <div>
                   <h3 className="text-2xl font-black text-emerald-950 flex items-center gap-2">
@@ -220,7 +220,7 @@ export default function UserProfile() {
                   <li key={href} className={i === ACTIVITIES.length - 1 && ACTIVITIES.length % 2 ? 'sm:col-span-2' : ''}>
                     <Link
                       href={href}
-                      className={`group flex h-full items-center justify-between gap-3 rounded-2xl border bg-white/70 p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:p-5 ${TONES[tone].border}`}
+                      className={`group flex h-full items-center justify-between gap-3 rounded-2xl border bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:p-5 ${TONES[tone].border}`}
                     >
                       <div className="flex min-w-0 items-center gap-4">
                         <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl border transition-transform duration-300 group-hover:scale-105 ${TONES[tone].icon}`}>
@@ -240,7 +240,7 @@ export default function UserProfile() {
             </div>
 
             {/* Impact Stats Card */}
-            <div className="bg-emerald-50/45 backdrop-blur-xl rounded-[2rem] border border-emerald-500/20 p-6 sm:p-8 shadow-[0_15px_50px_rgba(27,94,32,0.04)] transition-all duration-300 hover:shadow-[0_20px_60px_rgba(27,94,32,0.06)]">
+            <div className="bg-white  rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm transition-all duration-300 hover:shadow-sm">
               <h3 className="text-2xl font-black text-emerald-950 mb-2 flex items-center gap-2">
                 <Leaf className="w-6 h-6 text-emerald-600" />
                 Your Environmental Impact
@@ -250,11 +250,11 @@ export default function UserProfile() {
               {/* Quick Stats */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {[
-                  { label: 'Submissions', value: stat(totals?.submissions), Icon: Award, box: 'border-emerald-100 from-emerald-50/70', icon: 'bg-emerald-100 text-emerald-700', num: 'text-emerald-800' },
-                  { label: 'CO₂ saved', value: stat(totals?.co2SavedKg, (x) => `${x.toLocaleString()} kg`), Icon: Leaf, box: 'border-green-100 from-green-50/70', icon: 'bg-green-100 text-green-700', num: 'text-green-800' },
-                  { label: 'Trees planted', value: stat(totals?.treesPlanted), Icon: Trees, box: 'border-teal-100 from-teal-50/70', icon: 'bg-teal-100 text-teal-700', num: 'text-teal-800' },
+                  { label: 'Submissions', value: stat(totals?.submissions), Icon: Award, box: 'border-slate-200', icon: 'bg-emerald-100 text-emerald-700', num: 'text-emerald-800' },
+                  { label: 'CO₂ saved', value: stat(totals?.co2SavedKg, (x) => `${x.toLocaleString()} kg`), Icon: Leaf, box: 'border-slate-200', icon: 'bg-green-100 text-green-700', num: 'text-green-800' },
+                  { label: 'Trees planted', value: stat(totals?.treesPlanted), Icon: Trees, box: 'border-slate-200', icon: 'bg-emerald-100 text-emerald-700', num: 'text-emerald-800' },
                 ].map(({ label, value, Icon, box, icon, num }) => (
-                  <div key={label} className={`flex flex-col items-center rounded-2xl border bg-gradient-to-br to-white/40 p-5 text-center transition duration-300 hover:-translate-y-1 hover:shadow-md ${box}`}>
+                  <div key={label} className={`flex flex-col items-center rounded-2xl border bg-white p-5 text-center transition duration-300 hover:-translate-y-1 hover:shadow-md ${box}`}>
                     <div className={`mb-3 grid h-10 w-10 place-items-center rounded-full ${icon}`}><Icon className="h-5 w-5" aria-hidden="true" /></div>
                     <p className={`text-3xl font-black tracking-tight ${num}`}>{value}</p>
                     <p className="mt-1 text-xs font-bold uppercase tracking-wider text-emerald-800">{label}</p>

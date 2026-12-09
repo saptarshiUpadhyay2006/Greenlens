@@ -54,27 +54,27 @@ export default function SolarForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 flex flex-col justify-between">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-12 px-4 flex flex-col justify-between">
       <div className="flex-grow mb-12">
         <motion.div
-          className="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-900/5 p-6 sm:p-8"
+          className="max-w-2xl mx-auto gl-card p-5 sm:p-8"
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
+          <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
             <Sun className="w-6 h-6 text-emerald-700" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-emerald-900">Solar Power</h1>
-            <p className="text-emerald-700">Earn tokens for renewable energy generation</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Solar Power</h1>
+            <p className="text-slate-600">Earn tokens for renewable energy generation</p>
           </div>
         </div>
 
         <div className="space-y-6">
           <div>
-            <label htmlFor="solarform-1" className="block text-sm font-medium text-emerald-900 mb-2">
+            <label htmlFor="solarform-1" className="gl-label">
               Solar Company/Provider *
             </label>
             <input id="solarform-1"
@@ -82,13 +82,13 @@ export default function SolarForm() {
               required
               value={formData.company}
               onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+              className="gl-input"
               placeholder="e.g., SunPower, Tesla Solar"
             />
           </div>
 
           <div>
-            <label htmlFor="solarform-2" className="block text-sm font-medium text-emerald-900 mb-2">
+            <label htmlFor="solarform-2" className="gl-label">
               Units Generated (kWh) *
             </label>
             <input id="solarform-2"
@@ -98,13 +98,13 @@ export default function SolarForm() {
               step="0.01"
               value={formData.unitsGenerated}
               onChange={(e) => setFormData({ ...formData, unitsGenerated: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+              className="gl-input"
               placeholder="e.g., 320"
             />
           </div>
 
           <div>
-            <label htmlFor="solar-upload" className="block text-sm font-medium text-emerald-900 mb-2">
+            <label htmlFor="solar-upload" className="gl-label">
               Upload Solar Generation Bill/Report *
             </label>
             <div className="relative">
@@ -136,20 +136,18 @@ export default function SolarForm() {
           {submitted && result && (
             <div className="p-4 rounded-xl bg-green-50 text-green-900 text-sm space-y-2">
               <p><strong>Saved.</strong> {result.co2AvoidedKg} kg CO2 avoided, {result.tokensEarned} tokens earned.</p>
-              <button type="button" onClick={() => router.push('/home')} className="underline">Back to dashboard</button>
+              <button type="button" onClick={() => router.push('/home')} className="gl-btn gl-btn-secondary gl-btn-sm">Back to dashboard</button>
             </div>
           )}
           <motion.button
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting || submitted}
-            whileHover={{ scale: isSubmitting ? 1 : 1.02 }}
-            whileTap={{ scale: isSubmitting ? 1 : 0.98 }}
-            className="w-full py-4 bg-gradient-to-r from-emerald-700 to-emerald-800 text-white rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+            className="gl-btn gl-btn-primary gl-btn-lg gl-btn-block"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <span className="gl-spinner" aria-hidden="true" />
                 Submitting...
               </>
             ) : submitted ? (

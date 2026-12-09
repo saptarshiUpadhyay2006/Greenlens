@@ -58,13 +58,13 @@ export default function AssistantChat() {
   return (
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
       {open && (
-        <div role="dialog" aria-label="GreenLens assistant" className="w-[min(92vw,380px)] h-[min(75vh,540px)] bg-white rounded-3xl shadow-2xl border border-emerald-200 flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-emerald-600 to-teal-500 text-white">
+        <div role="dialog" aria-label="GreenLens assistant" className="w-[min(92vw,380px)] h-[min(75vh,540px)] bg-white rounded-2xl shadow-md border border-emerald-200 flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 bg-emerald-700 text-white">
             <div className="flex items-center gap-2 font-bold text-sm"><Sparkles className="w-4 h-4" /> GreenLens Assistant</div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant" className="p-1 rounded-lg hover:bg-white/20"><X className="w-4 h-4" /></button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 text-sm bg-emerald-50/40">
+          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 text-sm bg-white">
             {messages.length === 0 && (
               <div className="space-y-2">
                 <p className="text-emerald-900/80">Ask about your bills, trips, tokens or rewards. I can only read what you have logged in GreenLens.</p>
@@ -94,7 +94,7 @@ export default function AssistantChat() {
         </div>
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close assistant' : 'Open assistant'}
-        className="w-14 h-14 rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-xl flex items-center justify-center hover:scale-105 transition-transform">
+        className="w-14 h-14 rounded-full bg-emerald-700 text-white shadow-md flex items-center justify-center hover:scale-105 transition-transform">
         {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
       </button>
     </div>

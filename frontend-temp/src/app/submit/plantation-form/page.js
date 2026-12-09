@@ -76,27 +76,27 @@ export default function PlantationForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 text-emerald-700 flex flex-col justify-between">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-12 px-4 text-emerald-700 flex flex-col justify-between">
       <div className="flex-grow mb-12">
         <motion.div
-          className="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-900/5 p-6 sm:p-8"
+          className="max-w-2xl mx-auto gl-card p-5 sm:p-8"
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
+          <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
             <Trees className="w-6 h-6 text-emerald-700" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-emerald-900">Tree Plantation</h1>
-            <p className="text-emerald-700">Earn tokens for growing our planet</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Tree Plantation</h1>
+            <p className="text-slate-600">Earn tokens for growing our planet</p>
           </div>
         </div>
 
         <div className="space-y-6">
           <div>
-            <label htmlFor="plantationform-1" className="block text-sm font-medium text-emerald-900 mb-2">
+            <label htmlFor="plantationform-1" className="gl-label">
               Number of Trees Planted *
             </label>
             <input id="plantationform-1"
@@ -105,13 +105,13 @@ export default function PlantationForm() {
               min="1"
               value={formData.numberOfTrees}
               onChange={(e) => setFormData({ ...formData, numberOfTrees: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+              className="gl-input"
               placeholder="e.g., 5"
             />
           </div>
 
           <div>
-            <label htmlFor="plantationform-2" className="block text-sm font-medium text-emerald-900 mb-2">
+            <label htmlFor="plantationform-2" className="gl-label">
               Plantation Location *
             </label>
             <input id="plantationform-2"
@@ -119,13 +119,13 @@ export default function PlantationForm() {
               required
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+              className="gl-input"
               placeholder="e.g., Central Park, New Delhi"
             />
           </div>
 
           <div>
-            <label htmlFor="plantationform-3" className="block text-sm font-medium text-emerald-900 mb-2">
+            <label htmlFor="plantationform-3" className="gl-label">
               Tree Species/Types *
             </label>
             <div className="space-y-3">
@@ -136,14 +136,15 @@ export default function PlantationForm() {
                     required
                     value={type}
                     onChange={(e) => updateTreeType(index, e.target.value)}
-                    className="flex-1 px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
+                    className="gl-input flex-1"
                     placeholder={`Tree type ${index + 1} (e.g., Neem, Mango, Oak)`}
                   />
                   {formData.treeTypes.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeTreeType(index)}
-                      className="w-12 h-12 bg-red-100 text-red-600 rounded-xl hover:bg-red-200 transition-colors flex items-center justify-center"
+                      aria-label={`Remove tree type ${index + 1}`}
+                      className="gl-btn gl-btn-icon h-11 w-11 shrink-0 bg-red-50 text-red-600 hover:bg-red-100"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -153,7 +154,7 @@ export default function PlantationForm() {
               <button
                 type="button"
                 onClick={addTreeType}
-                className="w-full py-3 border-2 border-dashed border-emerald-300 rounded-xl text-emerald-700 hover:border-emerald-700 hover:bg-emerald-50 transition-colors flex items-center justify-center gap-2"
+                className="gl-btn gl-btn-outline gl-btn-block border-dashed"
               >
                 <Plus className="w-5 h-5" />
                 Add Another Tree Type
@@ -162,7 +163,7 @@ export default function PlantationForm() {
           </div>
 
           <div>
-            <label htmlFor="plantation-upload" className="block text-sm font-medium text-emerald-900 mb-2">
+            <label htmlFor="plantation-upload" className="gl-label">
               Upload Proof Image *
             </label>
             <div className="relative">
@@ -199,20 +200,18 @@ export default function PlantationForm() {
           {submitted && result && (
             <div className="p-4 rounded-xl bg-emerald-50 text-emerald-900 text-sm space-y-2">
               <p><strong>Saved.</strong> {result.plantsAdded} plants added (total {result.totalPlants}), {result.tokensEarned} tokens earned.</p>
-              <button type="button" onClick={() => router.push('/home')} className="underline">Back to dashboard</button>
+              <button type="button" onClick={() => router.push('/home')} className="gl-btn gl-btn-secondary gl-btn-sm">Back to dashboard</button>
             </div>
           )}
           <motion.button
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting || submitted}
-            whileHover={{ scale: isSubmitting ? 1 : 1.02 }}
-            whileTap={{ scale: isSubmitting ? 1 : 0.98 }}
-            className="w-full py-4 bg-gradient-to-r from-emerald-700 to-emerald-800 text-white rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+            className="gl-btn gl-btn-primary gl-btn-lg gl-btn-block"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <span className="gl-spinner" aria-hidden="true" />
                 Submitting...
               </>
             ) : submitted ? (

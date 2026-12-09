@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import Footer from '../../components/Footer.jsx';
+import Stepper from '../../components/ui/Stepper.jsx';
+import FileDropzone from '../../components/ui/FileDropzone.jsx';
 import { apiFetch, ApiError } from '../../../lib/api.js';
 
 const HOME_TYPES = ['Apartment', 'Bungalow', 'Villa', 'Independent House', 'Farmhouse', 'House', 'Other'];
@@ -137,13 +139,6 @@ export default function ElectricityForm() {
     }
   }, [getToken]);
 
-  const onFile = (e) => {
-    const chosen = e.target.files?.[0];
-    if (!chosen) return;
-    setFile(chosen);
-    scanFile(chosen);
-  };
-
   const startManual = () => {
     setScan(null);
     setFile(null);
@@ -208,22 +203,24 @@ export default function ElectricityForm() {
     }
   };
 
+  const stepIndex = step === 'input' ? 0 : step === 'review' ? 1 : 2;
   const shell = (children) => (
-    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 flex flex-col justify-between">
-      <div className="flex-grow mb-12">
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col justify-between bg-slate-50 px-4 py-8 sm:py-10">
+      <div className="mb-12 flex-grow">
         <motion.div
-          className="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-900/5 p-6 sm:p-8"
-          initial={{ opacity: 0, y: 40 }}
+          className="gl-card mx-auto max-w-2xl p-5 sm:p-8"
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.35 }}
         >
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
-              <Zap className="w-6 h-6 text-emerald-600" />
-            </div>
+          <Stepper steps={['Upload', 'Review', 'Result']} current={stepIndex} />
+          <div className="mb-6 mt-6 flex items-start gap-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700">
+              <Zap className="h-6 w-6" aria-hidden="true" />
+            </span>
             <div>
-              <h1 className="text-3xl font-bold text-emerald-900">Electricity Bill</h1>
-              <p className="text-emerald-700">Log a bill, compare it with your own history, earn tokens</p>
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Electricity bill</h1>
+              <p className="mt-1 text-sm text-slate-600 sm:text-base">Log a bill, compare it with your own history, earn tokens.</p>
             </div>
           </div>
           {children}
@@ -234,7 +231,7 @@ export default function ElectricityForm() {
   );
 
   const errorBox = error && (
-    <div role="alert" className="mb-4 p-3 rounded-xl border border-red-300 bg-red-50 text-red-900 text-sm">{error}</div>
+    <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{error}</span></div>
   );
 
   // ---------- Step 1: choose how to enter the bill ----------
@@ -242,35 +239,26 @@ export default function ElectricityForm() {
     return shell(
       <>
         {errorBox}
-        <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={onFile} className="hidden" id="bill-upload" disabled={busy} />
-        <label
-          htmlFor="bill-upload"
-          className="w-full px-4 py-8 border-2 border-dashed border-emerald-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-emerald-600 transition-colors"
-        >
-          <Upload className="w-8 h-8 text-emerald-600 mb-2" />
-          <span className="text-sm text-emerald-800 text-center font-medium">
-            {file ? file.name : 'Upload your bill (PDF, JPG or PNG)'}
-          </span>
-          <span className="text-xs text-emerald-700 mt-1 text-center">
-            We read the values for you, then you check every one before anything is saved.
-          </span>
-        </label>
-        {busy && (
-          <div className="mt-3 flex items-center justify-center gap-2 text-emerald-800 text-sm font-medium">
-            <div className="w-4 h-4 border-2 border-emerald-700 border-t-transparent rounded-full animate-spin" />
-            Reading your bill...
-          </div>
-        )}
-        <div className="my-4 text-center text-sm text-emerald-700">or</div>
+        <FileDropzone
+          id="bill-upload"
+          file={file}
+          accept=".pdf,.jpg,.jpeg,.png"
+          busy={busy}
+          busyLabel="Reading your bill. This can take up to a minute…"
+          hint="PDF, JPG or PNG, up to 8 MB. We read the values for you, then you check every one before anything is saved."
+          onFile={(f) => { setFile(f); scanFile(f); }}
+          onClear={() => setFile(null)}
+        />
+        <div className="my-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-slate-400"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
         <button
           type="button"
           onClick={startManual}
           disabled={busy}
-          className="w-full py-3 border-2 border-emerald-300 text-emerald-900 rounded-xl font-medium flex items-center justify-center gap-2 hover:border-emerald-600 disabled:opacity-50"
+          className="gl-btn gl-btn-outline gl-btn-lg gl-btn-block"
         >
           <PencilLine className="w-5 h-5" /> Enter the values manually
         </button>
-        <p className="mt-4 text-xs text-emerald-800">
+        <p className="gl-help mt-4">
           Manual entries are marked <strong>self-reported</strong> because there is no bill to check them against.
         </p>
       </>
@@ -281,7 +269,7 @@ export default function ElectricityForm() {
   if (step === 'result' && result) {
     const b = result.benchmark;
     return shell(
-      <div className="space-y-5 text-emerald-900">
+      <div className="space-y-5 text-slate-800">
         <div className="flex items-center gap-2 text-green-700 font-semibold">
           <CheckCircle className="w-6 h-6" /> Bill for {result.billingMonth} saved
           <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
@@ -323,7 +311,7 @@ export default function ElectricityForm() {
 
         <button
           onClick={() => router.push('/home')}
-          className="w-full py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl font-semibold"
+          className="gl-btn gl-btn-primary gl-btn-lg gl-btn-block"
         >
           Back to dashboard
         </button>
@@ -356,7 +344,7 @@ export default function ElectricityForm() {
         const related = check.issues.filter((i) => i.fields?.includes(def.key));
         return (
           <div key={def.key}>
-            <label className="block text-sm font-medium text-emerald-900 mb-1" htmlFor={def.key}>
+            <label className="gl-label" htmlFor={def.key}>
               {def.label}
               {scan && <FieldBadge scanField={scanField} />}
             </label>
@@ -366,9 +354,9 @@ export default function ElectricityForm() {
               step={def.type === 'number' ? 'any' : undefined}
               value={form[def.key]}
               onChange={(e) => setField(def.key, e.target.value)}
-              className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none text-emerald-900 transition-colors ${
-                related.some((i) => i.severity === 'error') ? 'border-red-400'
-                  : flagged || related.some((i) => i.severity === 'review') ? 'border-orange-400' : 'border-emerald-300 focus:border-emerald-600'
+              className={`gl-input ${
+                related.some((i) => i.severity === 'error') ? '!border-red-400 !ring-red-500/20'
+                  : flagged || related.some((i) => i.severity === 'review') ? '!border-orange-400 !ring-orange-500/20' : ''
               }`}
             />
             {scanField?.alternatives?.length > 0 && (
@@ -387,7 +375,7 @@ export default function ElectricityForm() {
       })}
 
       <div>
-        <label className="block text-sm font-medium text-emerald-900 mb-1" htmlFor="home_type">
+        <label className="gl-label" htmlFor="home_type">
           Home type
           {scan && <FieldBadge scanField={scan.fields?.home_type} />}
         </label>
@@ -395,7 +383,7 @@ export default function ElectricityForm() {
           id="home_type"
           value={form.home_type}
           onChange={(e) => setField('home_type', e.target.value)}
-          className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-600 text-emerald-900"
+          className="gl-input"
         >
           <option value="">Select home type</option>
           {HOME_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -437,16 +425,16 @@ export default function ElectricityForm() {
         <button
           type="button"
           onClick={() => { setStep('input'); setError(''); }}
-          className="px-5 py-3 border-2 border-emerald-300 text-emerald-900 rounded-xl font-medium"
+          className="gl-btn gl-btn-outline gl-btn-lg"
         >
           Back
         </button>
         <button
           type="submit"
           disabled={!canSubmit}
-          className="flex-1 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl font-semibold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          className="gl-btn gl-btn-primary gl-btn-lg flex-1"
         >
-          {busy ? 'Saving...' : 'Confirm & save bill'}
+          {busy ? (<><span className="gl-spinner" aria-hidden="true" /> Saving…</>) : 'Confirm & save bill'}
         </button>
       </div>
       <p className="text-xs text-emerald-800">

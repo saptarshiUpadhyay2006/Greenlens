@@ -17,6 +17,9 @@ const securityHeaders = [
 const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // `next dev` otherwise re-creates an AGENTS.md in this folder on every run.
+  agentRules: false,
+  experimental: { agentUpgrade: false, agentFeedback: false },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
