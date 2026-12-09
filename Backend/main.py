@@ -1,273 +1,139 @@
-import pandas as pd
-import joblib
-import uvicorn
-from fastapi import FastAPI, UploadFile, File
-import re
-import io
-import fitz
-from PIL import Image
-import pytesseract
+"""GreenLens ML service (FastAPI).
 
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+  GET  /, /health              status, model version, whether Tesseract is installed
+  POST /parse-bill             OCR + field extraction + validation        (internal)
+  POST /validate-bill          validate user-corrected values             (internal)
+  POST /anomaly-check          compare a bill with the user's history     (internal)
+  POST /prepare-image          dHash + downscaled copy of a proof photo   (internal)
+  POST /calculate-electricity  CO2, benchmark, tokens, explanation
+  POST /calculate-travel, /calculate-solar
+"""
+import hmac
+import logging
+import os
 from contextlib import asynccontextmanager
 
-# --- 1. Define Constants ---
+import uvicorn
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 
-# Emission factors (in kg CO2)
-ELECTRICITY_FACTOR_KWH = 0.384
-VEHICLE_FACTORS_PER_KM = {
-    'Car': 0.248,
-    'Motorcycle': 0.114,
-    'Scooter': 0.114,
-    'E-Bike': 0.077,
-    'Bicycle': 0.0,
-    'Three-Wheeler': 0.150,
-    'Other': 0.248
-}
-# This is our benchmark for the travel module
-AVERAGE_MONTHLY_TRAVEL_CO2 = 150  # (kg)
+from greenlens_ml import config
+from greenlens_ml.anomaly import check_anomaly
+from greenlens_ml.benchmark import Benchmark
+from greenlens_ml.images import BadImage, prepare_image
+from greenlens_ml.emissions import calculate_electricity, calculate_solar, calculate_travel
+from greenlens_ml.ocr import OcrUnavailable, UnsupportedFile, extract_fields, read_document, tesseract_version
+from greenlens_ml.ocr.validation import validate_bill
+from greenlens_ml.schemas import AnomalyRequest, BillValues, ElectricityData, SolarData, TravelData
 
-
-# --- 2. Define Pydantic Models for Inputs ---
-
-class ElectricityData(BaseModel):
-    # Features for the ML model
-    homeType: str
-    carpetArea_sqft: float
-    # Features for the calculation
-    monthly_unitsUsed_kwh: float
-    monthly_solarUsed_kwh: float
-
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "homeType": "Apartment",
-                "carpetArea_sqft": 900.0,
-                "monthly_unitsUsed_kwh": 300.0,
-                "monthly_solarUsed_kwh": 0.0
-            }
-        }
-
-
-class TravelData(BaseModel):
-    vehicle_type: str
-    kmCovered: float  # Your Node.js backend calculates this
-
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "vehicle_type": "Car",
-                "kmCovered": 250.0
-            }
-        }
-
-
-# --- 3. Create App State & Lifespan Event ---
+log = logging.getLogger("greenlens.ml")
 app_state = {}
+
+CONFIDENCE_NOTE = ("Word scores are the OCR engine's own 0-100 score for the words a value was read from, "
+                   "scaled to 0-1. They are not calibrated probabilities. PDFs with a text layer are read "
+                   "directly, so they have no OCR score. Validation issues are reported separately.")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load the new ML model
-    print("Loading *electricity benchmark* ML model...")
-    # Make sure your new model file is named this:
-    app_state["electricity_model"] = joblib.load("electricity_benchmark_model.pkl")
-    print("Model loaded successfully.")
+    try:
+        app_state["benchmark"] = Benchmark()
+        log.info("benchmark model %s loaded", app_state["benchmark"].version)
+    except Exception as e:  # keep serving; the benchmark is reported as unavailable
+        app_state["benchmark"] = None
+        log.error("benchmark model failed to load: %s", e)
+    if not config.internal_token() and not config.allow_unauthenticated():
+        log.warning("ML_INTERNAL_TOKEN is not set: internal endpoints will refuse requests")
+    if tesseract_version() is None:
+        log.warning("Tesseract is not installed: image and scanned-PDF bills cannot be read")
     yield
-    print("Clearing application state...")
     app_state.clear()
 
 
-app = FastAPI(lifespan=lifespan)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="GreenLens ML Service", version="2.0.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=config.allowed_origins(), allow_credentials=False,
+                   allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
-# --- 4. Define API Endpoints ---
+def require_internal(x_internal_token: str = Header(default="")):
+    expected = config.internal_token()
+    if not expected:
+        if config.allow_unauthenticated():
+            return
+        raise HTTPException(503, "Service authentication is not configured.")
+    if not hmac.compare_digest(x_internal_token.encode(), expected.encode()):
+        raise HTTPException(401, "Invalid service token.")
+
 
 @app.get("/")
-def read_root():
-    return {"message": "GreenLens Modular AI Engine is running!"}
+@app.get("/health")
+def health():
+    b = app_state.get("benchmark")
+    return {"message": "GreenLens ML service is running", "benchmark_model": b.version if b else None,
+            "ocr_available": tesseract_version() is not None, "tesseract": tesseract_version()}
 
 
-def parse_extracted_text(text: str):
-    text_lower = text.lower()
-    
-    # Try to find Customer ID
-    customer_id = None
-    cust_patterns = [
-        r"(?:customer|consumer|account|ca|bill|utility)\s*(?:id|number|no|num|#)?\s*[:\-=]?\s*([a-zA-Z0-9\-]{4,20})",
-        r"cust\s*id\s*[:\-=]?\s*([a-zA-Z0-9\-]{4,20})",
-    ]
-    for pattern in cust_patterns:
-        match = re.search(pattern, text_lower)
-        if match:
-            customer_id = match.group(1).upper()
-            break
-            
-    # Try to find Units Consumed
-    units_consumed = None
-    units_patterns = [
-        r"(?:units|consumption|usage|kwh|power\s*used)\s*(?:consumed|used)?\s*[:\-=]?\s*(\d+(?:\.\d+)?)",
-        r"(\d+(?:\.\d+)?)\s*(?:units|kwh)",
-    ]
-    for pattern in units_patterns:
-        match = re.search(pattern, text_lower)
-        if match:
-            units_consumed = float(match.group(1))
-            break
-            
-    # Try to find Carpet Area
-    carpet_area = None
-    area_patterns = [
-        r"(?:carpet)?\s*area\s*[:\-=]?\s*(\d+(?:\.\d+)?)\s*(?:sqft|sq\s*ft|sq\.ft|square\s*feet|sq\s*meters)?",
-        r"(\d+(?:\.\d+)?)\s*(?:sqft|sq\s*ft|sq\.ft|square\s*feet)"
-    ]
-    for pattern in area_patterns:
-        match = re.search(pattern, text_lower)
-        if match:
-            carpet_area = float(match.group(1))
-            break
-            
-    return customer_id, units_consumed, carpet_area
+def _values_from_fields(fields: dict) -> dict:
+    return {k: v["value"] for k, v in fields.items()}
 
 
-@app.post("/parse-bill")
-async def parse_bill(file: UploadFile = File(...)):
-    filename = file.filename
-    file_bytes = await file.read()
-    
-    text = ""
-    error_log = []
-    
-    # Check if PDF
-    if filename.lower().endswith(".pdf"):
-        try:
-            doc = fitz.open(stream=file_bytes, filetype="pdf")
-            for page in doc:
-                text += page.get_text()
-        except Exception as e:
-            error_log.append(f"PDF text extraction failed: {str(e)}")
-    else:
-        # Try image OCR using pytesseract
-        try:
-            image = Image.open(io.BytesIO(file_bytes))
-            text = pytesseract.image_to_string(image)
-        except Exception as e:
-            error_log.append(f"pytesseract OCR failed: {str(e)}")
-            
-    # Extract info using regex
-    customer_id, units_consumed, carpet_area = None, None, None
-    home_type = None
-    
-    if text:
-        # Regex search
-        customer_id, units_consumed, carpet_area = parse_extracted_text(text)
-        
-        # Look for homeType
-        text_lower = text.lower()
-        for htype in ["apartment", "bungalow", "villa", "independent-house", "independent house", "farmhouse"]:
-            if htype in text_lower:
-                home_type = htype.replace(" ", "-")
-                break
-                
-    # Fallback simulation if parsing didn't find the fields (e.g. image OCR failed or dummy file uploaded)
-    is_mock = False
-    if not customer_id or not units_consumed or not carpet_area:
-        is_mock = True
-        if not customer_id:
-            # Try to grab digits from filename, else default
-            fn_digits = "".join(filter(str.isdigit, filename))
-            customer_id = f"CUST-{fn_digits}" if fn_digits else "CUST-987456"
-        if not units_consumed:
-            units_consumed = 350.0  # reasonable fallback
-        if not carpet_area:
-            carpet_area = 1100.0  # reasonable fallback
-        if not home_type:
-            home_type = "apartment"
-            
-    return {
-        "status": "success",
-        "customer_id": customer_id,
-        "units_consumed": units_consumed,
-        "carpet_area": carpet_area,
-        "home_type": home_type,
-        "is_mock": is_mock,
-        "error_log": error_log
-    }
+@app.post("/parse-bill", dependencies=[Depends(require_internal)])
+def parse_bill(file: UploadFile = File(...)):
+    data = file.file.read(config.MAX_UPLOAD_BYTES + 1)
+    if len(data) > config.MAX_UPLOAD_BYTES:
+        raise HTTPException(413, f"File is larger than {config.MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+    try:
+        doc = read_document(data)
+    except UnsupportedFile as e:
+        raise HTTPException(422, str(e))
+    except OcrUnavailable as e:
+        raise HTTPException(503, str(e))
+    fields = {k: v.to_dict() for k, v in extract_fields(doc).items()}
+    return {"status": "ok",
+            "document": {"source": doc.source, "pages": doc.pages, "mean_word_score": doc.mean_conf,
+                         "engine": doc.engine, "warnings": doc.warnings},
+            "fields": fields,
+            "issues": validate_bill(_values_from_fields(fields)),
+            "confidence_note": CONFIDENCE_NOTE}
 
+
+@app.post("/validate-bill", dependencies=[Depends(require_internal)])
+def validate(values: BillValues):
+    return {"status": "ok", "issues": validate_bill(values.model_dump())}
+
+
+@app.post("/anomaly-check", dependencies=[Depends(require_internal)])
+def anomaly(req: AnomalyRequest):
+    return {"status": "ok", **check_anomaly([h.model_dump() for h in req.history], req.current.model_dump())}
+
+
+@app.post("/prepare-image", dependencies=[Depends(require_internal)])
+def prepare(file: UploadFile = File(...)):
+    data = file.file.read(config.MAX_UPLOAD_BYTES + 1)
+    if len(data) > config.MAX_UPLOAD_BYTES:
+        raise HTTPException(413, f"File is larger than {config.MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+    try:
+        return {"status": "ok", **prepare_image(data)}
+    except BadImage as e:
+        raise HTTPException(422, str(e))
 
 
 @app.post("/calculate-electricity")
-def calculate_electricity_footprint(data: ElectricityData):
-    """
-    Calculates CO2 from electricity use and awards tokens by
-    comparing against a personalized, ML-generated benchmark.
-    """
-
-    # 1. Calculate user's *actual* CO2 footprint
-    net_kwh_used = data.monthly_unitsUsed_kwh - data.monthly_solarUsed_kwh
-    actual_co2 = max(0, net_kwh_used * ELECTRICITY_FACTOR_KWH)
-
-    # 2. Get the *expected* CO2 benchmark from the ML model
-    model = app_state["electricity_model"]
-
-    # Create DataFrame for model prediction
-    features_df = pd.DataFrame({
-        'homeType': [data.homeType],
-        'carpetArea_sqft': [data.carpetArea_sqft]
-    })
-
-    expected_co2 = model.predict(features_df).item()
-
-    # 3. Calculate tokens
-    tokens_to_award = 0
-    if actual_co2 < expected_co2:
-        co2_saved = expected_co2 - actual_co2
-        # Award 10 base tokens + bonus for savings
-        tokens_to_award = 10 + int(co2_saved * 0.1)
-
-    return {
-        "status": "success",
-        "user_co2_footprint_kg": round(actual_co2, 2),
-        "tokens_awarded": tokens_to_award
-    }
+def electricity(data: ElectricityData):
+    return calculate_electricity(
+        data.homeType, data.carpetArea_sqft, data.monthly_unitsUsed_kwh, data.monthly_solarUsed_kwh,
+        app_state.get("benchmark"), data.history_units, data.previous_net_units, data.previous_billing_month)
 
 
 @app.post("/calculate-travel")
-def calculate_travel_footprint(data: TravelData):
-    """
-    Calculates CO2 from travel and awards tokens by
-    comparing against a fixed global benchmark.
-    """
-
-    # 1. Calculate user's *actual* CO2 footprint
-    vehicle_factor = VEHICLE_FACTORS_PER_KM.get(data.vehicle_type, VEHICLE_FACTORS_PER_KM['Other'])
-    actual_co2 = data.kmCovered * vehicle_factor
-
-    # 2. Get the *expected* CO2 benchmark (fixed value)
-    expected_co2 = AVERAGE_MONTHLY_TRAVEL_CO2
-
-    # 3. Calculate tokens
-    tokens_to_award = 0
-    if actual_co2 < expected_co2:
-        co2_saved = expected_co2 - actual_co2
-        tokens_to_award = 10 + int(co2_saved * 0.1)
-
-    return {
-        "status": "success",
-        "user_co2_footprint_kg": round(actual_co2, 2),
-        "tokens_awarded": tokens_to_award
-    }
+def travel(data: TravelData):
+    return calculate_travel(data.vehicle_type, data.kmCovered)
 
 
-# --- 5. Main entry point to run the app ---
+@app.post("/calculate-solar", dependencies=[Depends(require_internal)])
+def solar(data: SolarData):
+    return calculate_solar(data.units_generated_kwh)
+
+
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))

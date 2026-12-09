@@ -1,17 +1,12 @@
-import dotenv from "dotenv"
+import "dotenv/config"; // must be the first import: later modules read process.env
 import connectDB from "./db/index.js";
-import { app } from "./app.js";
+import { createApp } from "./app.js";
+import { assertEnv } from "./config/env.js";
 
-dotenv.config({
-    path: './.env'
-})
+assertEnv();
+const app = createApp();
+const port = process.env.PORT || 8000;
 
 connectDB()
-.then(() => {
-    app.listen(process.env.PORT || 8000, () => {
-        console.log(`Server running at port ${process.env.PORT}`)
-    });
-})
-.catch((err) => {
-    console.log("MongoDB connection failed", err);
-})
+  .then(() => app.listen(port, () => console.log(`Server running at port ${port}`)))
+  .catch((err) => console.error("Startup failed", err));

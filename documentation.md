@@ -1,210 +1,146 @@
-#  GreenLens – End-to-End System Documentation
+# GreenLens: System Documentation
 
-Welcome to the technical documentation for **GreenLens**—a modular, smart sustainability platform that helps users track, verify, and offset their carbon footprint. Users earn **Green Tokens** for verified eco-friendly actions like energy saving and low-carbon travel.
+Technical reference for developers. For setup and a feature summary, see [README.md](README.md). For the benchmark model, see [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
----
-
-## System Architecture
-
-GreenLens is built on a multi-tier microservice layout:
-1. **Frontend App**: Next.js (React + TailwindCSS + Framer Motion) client hosted at `https://greenlens-spuk.vercel.com`.
-2. **Gateway Backend API**: Node.js & Express server handling Clerk authentications, database management, and microservice orchestration, hosted at `https://greenlens-express-backend.onrender.com`.
-3. **AI/ML Engine**: Python FastAPI microservice calculating carbon offsets, simulating models, and parsing utility bills, hosted at `https://greenlens-s4q8.onrender.com`.
+## 1. Architecture
 
 ```mermaid
 graph TD
-    User([User Browser]) <-->|HTTPS / JWT Clerk| Frontend[Next.js Client<br/>greenlens-spuk.vercel.com]
-    Frontend <-->|REST API / Bearer Token| ExpressGate[Express Gateway API<br/>greenlens-express-backend.onrender.com]
-    Frontend <-->|Direct Calculations / Simulation| FastAPI[FastAPI ML Engine<br/>greenlens-s4q8.onrender.com]
-    ExpressGate <-->|Internal Calculations| FastAPI
-    ExpressGate <-->|Database Queries| MongoDB[(MongoDB Atlas)]
+    U([Browser]) -->|Clerk session| FE[Next.js frontend<br/>frontend-temp/]
+    FE -->|Bearer JWT| GW[Express gateway<br/>Backend/src]
+    GW -->|x-internal-token| ML[FastAPI ML service<br/>Backend/main.py + greenlens_ml/]
+    GW --> DB[(MongoDB)]
+    GW --> CL[Cloudinary]
+    FE -.->|public what-if endpoints only| ML
+    W3[web3 service<br/>Backend/server.js] -.->|standalone demo| ETH[(Sepolia ERC-20)]
 ```
 
----
+| Service | Directory | Local port | Role |
+|---|---|---|---|
+| Frontend | `frontend-temp/` | 3000 | UI, Clerk sign-in. Talks to the gateway through `src/lib/api.js`. |
+| Gateway | `Backend/src/` | 8080 | Authentication, input checks, persistence, the token ledger, orchestration of ML calls. |
+| ML service | `Backend/main.py`, `Backend/greenlens_ml/` | 8000 | OCR, validation rules, anomaly check, benchmark model, emission maths. Stateless. |
+| Web3 demo | `Backend/server.js` | 5000 | Optional Sepolia token service. Not used by the app. |
 
-## Microservices & Deployments
+### Rules the code follows
 
-### 1. Next.js Frontend (Vercel)
-* **Live URL**: `https://greenlens-spuk.vercel.com`
-* **Directory**: `/frontend-temp`
-* **Port (Local)**: `http://localhost:3000`
+1. The gateway is the only writer. The browser never calls the ML service for anything that is saved.
+2. Internal ML endpoints are authenticated. `/parse-bill`, `/validate-bill`, `/anomaly-check`, `/prepare-image`, `/calculate-solar` require the `x-internal-token` header (compared in constant time). Without `ML_INTERNAL_TOKEN` configured they refuse everything. `/calculate-electricity` and `/calculate-travel` are open because the what-if estimator page uses them; they write nothing.
+3. The server decides money-like values. Clients send a product id and quantity, never a price; reward amounts are computed server-side and capped (100 tokens per action, 500 for purchases).
+4. ML first, writes last. The gateway finishes every ML call before touching the database. If crediting tokens then fails, the just-saved bill is deleted so the month can be resubmitted.
+5. Re-validate on submit. The scan screen's checks are advisory. `POST /form/electricity` runs the rules again on the final values.
 
-### 2. Express Gateway API (Render)
-* **Live URL**: `https://greenlens-express-backend.onrender.com`
-* **Directory**: `/Backend`
-* **Port (Local)**: `http://localhost:8080` (Express Entry point at `src/index.js`)
+## 2. Electricity bill pipeline
 
-### 3. AI/ML FastAPI Engine (Render)
-* **Live URL**: `https://greenlens-s4q8.onrender.com`
-* **Directory**: `/Backend`
-* **Port (Local)**: `http://localhost:8000` (FastAPI Entry point at `main.py`)
-
----
-
-## Environment Configuration Guide
-
-To configure development environments locally, configure the following `.env` configurations:
-
-### Next.js Client Configuration (`frontend-temp/.env`)
-```env
-# Clerk Keys (Auth)
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
-CLERK_SECRET_KEY=your_clerk_secret_key
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=/auth
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=/auth
-
-# Express Backend Gateway URL
-NEXT_PUBLIC_API_URL=https://greenlens-express-backend.onrender.com/api/v1
-
-# AI/ML FastAPI Engine URL (Simulations & Forms)
-NEXT_PUBLIC_ML_API_URL=https://greenlens-s4q8.onrender.com
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant G as Gateway
+    participant M as ML service
+    participant D as MongoDB
+    B->>G: POST /form/electricity/scan (bill file)
+    G->>M: /parse-bill
+    M-->>G: fields (value, status, confidence), issues
+    G->>D: BillScan (status=pending)
+    G-->>B: scanId, fields, issues
+    loop user edits values
+        B->>G: POST /form/electricity/validate
+        G->>M: /validate-bill, /anomaly-check
+        G-->>B: issues, duplicate?, anomaly preview
+    end
+    B->>G: POST /form/electricity (scanId, values, acknowledged[])
+    G->>M: /validate-bill again, /calculate-electricity (with history)
+    G->>D: ElectricityUsage, then RewardLedger credit
+    G-->>B: tokens, benchmark, change explanation, anomaly
 ```
 
-### Express Gateway Configuration (`Backend/.env`)
-```env
-# MongoDB Database URI
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/<dbname>?retryWrites=true&w=majority
-PORT=8080
+### Extraction (`greenlens_ml/ocr/`)
+* PDFs: the text layer is used when a page has at least 30 characters, otherwise the page is rasterised at 300 dpi and OCR'd. Images are upscaled if narrow. Files are size-, page- and pixel-limited.
+* OCR is Tesseract through `pytesseract.image_to_data`, which gives a 0-100 score per word.
+* Each field is a value plus: `status` (`ok`, `low_confidence`, `ambiguous`, `missing`), `confidence` and `confidence_kind`, and `alternatives`.
+* Confidence is the minimum word score over exactly the words that make up the value, divided by 100. It is an engine score, not a probability, and it is `null` for text-layer PDFs. The low-confidence threshold is 80 (`OCR_LOW_CONFIDENCE`), chosen from a sweep on synthetic bills; re-tune it from the user-correction data the app now stores.
+* When the OCR splits a long number into pieces, both the joined number and the first piece are offered and the field is marked `ambiguous`.
+* Nothing is ever invented: if a field is not found it is `missing`; if OCR is unavailable the endpoint returns 503.
 
-# CORS Allowed Origin
-CORS_ORIGIN=https://greenlens-spuk.vercel.com
+### Validation (`greenlens_ml/ocr/validation.py`)
+Separate from OCR confidence. Severities: `error` blocks submission; `review` must be acknowledged by rule id; `info` is shown only.
+Rules: `UNITS_REQUIRED/NEGATIVE/IMPOSSIBLE/HIGH/ZERO`, `SOLAR_NEGATIVE`, `SOLAR_EXCEEDS_UNITS`, `READING_NEGATIVE`, `METER_ROLLOVER` (info), `READINGS_INVERTED`, `READINGS_MISMATCH`, `PERIOD_REVERSED/LENGTH/UNREADABLE`, `BILLING_MONTH_REQUIRED/FUTURE/OLD`, `CUSTOMER_ID_FORMAT`, `AREA_REQUIRED/IMPOSSIBLE/UNUSUAL`, `HOME_TYPE_REQUIRED`. Limits live in `greenlens_ml/config.py`.
 
-# AI/ML FastAPI Service URL
-ML_API_URL=https://greenlens-s4q8.onrender.com
+### Anomaly flag (`greenlens_ml/anomaly.py`)
+A rule, not a trained model. With at least 3 and at most 12 earlier bills (the bill being checked is excluded), a month is flagged when its robust z-score (median / MAD) is at least 3.5 and it is at least 1.5x or at most 0.5x the median. Fewer than 3 bills returns `insufficient_history` and flags nothing. Messages carry caveats (seasons, guests, appliances, meter or typing errors, under 12 months of history).
 
-# Clerk Secret Key
-CLERK_SECRET_KEY=your_clerk_secret_key
+### Benchmark and reward baseline
+The reference range comes from the XGBoost quantile model (see the model card). The reward baseline is the user's own median once they have 3 bills; before that it is the reference model's P50. Tokens = `10 + int(0.1 x kg CO2 saved)`, capped at 100, and only when net use is below the baseline.
 
-# Cloudinary Storage Integrations
-CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
-CLOUDINARY_API_KEY=your_cloudinary_api_key
-CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-```
+## 3. Gateway API (`/api/v1`, all routes require a Clerk bearer token)
 
----
+Errors are `{ success: false, statusCode, message, errors[] }`; on `422`, `errors` holds the validation issues.
 
-## Database Schema & Models
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/users/sync` | Creates the account on first call and credits the signup bonus once. |
+| GET | `/users/dashboard` | Profile, balance, totals, `monthlyTokens[12]`, `tokensByActivity`, electricity bills with anomaly info. All from stored records. |
+| PATCH | `/users/profile` | Update profile fields. |
+| POST | `/users/redeem` | Body `{ productId, quantity }`; optional `Idempotency-Key` header. Price comes from the server catalog (`src/constants/catalog.js`, kept in sync with `frontend-temp/src/app/data/product.js`). Atomic, conditional debit. |
+| GET | `/users/redemptions` | The caller's own redemptions, newest first. |
+| GET | `/form/electricity` | Saved bills and the profile used to prefill the form. |
+| POST | `/form/electricity/scan` | multipart field `bill` (PDF/JPG/PNG, magic-byte checked). Rejects a file already submitted. |
+| POST | `/form/electricity/validate` | Body `{ values }`. No writes. Returns issues, `duplicate`, `anomaly`. |
+| POST | `/form/electricity` | Body `{ scanId?, values, acknowledged[] }`. Values use snake_case: `customer_id, units_consumed, previous_reading, current_reading, period_start, period_end, billing_month, carpet_area, home_type, solar_used`. One bill per user per month. |
+| POST | `/form/solar` | multipart: `solarCompany`, `unitsGenerated`, file `solarBillProof` (required). One reward per file hash. |
+| POST | `/form/plantation` | multipart: `plantCount`, `plantationLocation`, repeated `treeSpecies`, file `plantImage` (required, JPG/PNG/WebP). 10 tokens per plant. |
+| POST | `/form/transport` | `{ mode, distance, isEV }`; optional `Idempotency-Key`. Self-reported. |
+| GET | `/ai/status` | `{ assistant, recommendations: "ai"\|"rules", proofChecks }`. |
+| GET | `/ai/recommendations` | Personalised suggestions (`source: "ai"` or `"rules"`), cached while the user's data is unchanged. |
+| POST | `/ai/chat` | Body `{ messages: [{role, content}] }` (last must be `user`; max 12 messages x 1,500 chars). Returns `{ reply, toolsUsed }`. 503 when AI is not configured. |
+| POST | `/form/purchase` | `{ purchaseType: 'solar' \| 'ev', details }`. Self-reported; each installation / EV registration can be claimed once. |
 
-Data models are defined in [models.js](file:///Users/saptarshiupadhyay/Green-Lens/Backend/src/models/models.js):
+Rate limits apply per route group (general, write, scan, ai, proof). Solar and plantation uploads are also checked by the proof check described in [docs/AI_FEATURES.md](docs/AI_FEATURES.md); a blocked upload returns 409 (near-duplicate) or 422 (does not look like the claimed proof) before anything is stored or paid.
 
-### 1. `User` Schema
-Tracks demographic and core carbon footprints:
-* `clerkId` (`String`, required, unique): Unique account key from Clerk authentication node.
-* `email` (`String`, required, unique): User contact email.
-* `fullName` (`String`, required): User full name.
-* `avatarUrl` (`String`): User profile image path.
-* `adhaar` (`String`, unique, sparse): Aadhaar number (KYC validation).
-* `addressId` (`ObjectId` ref `Address`): Pointer to the user's primary address.
-* `greenTokens` (`Number`, default `0`): Local balance of green tokens.
-* `badges` (`Array[String]`): Unlocked gamification levels.
-* `trustLvl` (`Number`, default `0`, range `0-100`): Credibility level based on verification history.
-* `carbonFootprint` (`Number`, default `0`): Calculated carbon footprint (in kg CO2).
+## 4. ML service API (`Backend/main.py`, interactive docs at `/docs`)
 
-### 2. `Address` Schema
-Underpins calculations for structural housing baselines:
-* `address` (`String`, required): Residence location.
-* `city` (`String`, required): City of residence.
-* `state` (`String`, required): State of residence.
-* `pinCode` (`String`, required): Pin code.
-* `carpetArea` (`String`): Carpet area in sq. ft.
-* `homeType` (`String`, enum: `House`, `Apartment`, `Bungalow`, `Other`): Building structure type.
-* `tenure` (`String`, enum: `Owned`, `Rented`): Renting status.
+| Endpoint | Auth | Purpose |
+|---|---|---|
+| `GET /`, `GET /health` | none | Status, benchmark model version, Tesseract availability. |
+| `POST /parse-bill` | internal token | Multipart `file`. Errors: 413 too large, 422 unsupported/unreadable, 503 OCR unavailable. |
+| `POST /validate-bill` | internal token | Runs the validation rules. |
+| `POST /anomaly-check` | internal token | `{ history[], current }`. |
+| `POST /prepare-image` | internal token | multipart `file` (JPG/PNG/WebP). Returns a 64-bit perceptual hash (`dhash`) and a base64 JPEG downscaled to 1568 px for the vision check. |
+| `POST /calculate-solar` | internal token | CO2 avoided and tokens for generated kWh. |
+| `POST /calculate-electricity` | none | Net use, CO2, benchmark range with explanation, baseline, tokens, month-on-month change explanation. |
+| `POST /calculate-travel` | none | CO2 for a vehicle type and distance versus a fixed monthly reference. |
 
-### 3. `ElectricityUsage` Schema
-Tracks logged electricity records:
-* `userID` (`ObjectId` ref `User`, required): Owning account.
-* `bill` (`Number`): Bill identifier or index.
-* `month` (`String`): Calendar month.
-* `unitsUsed` (`Number`, required): Total grid usage in kWh.
-* `solarUsed` (`Number`, default `0`): Direct off-grid offset.
+## 5. Data model (MongoDB, `Backend/src/models/models.js`)
 
-### 4. `Vehicle` Schema
-* `userID` (`ObjectId` ref `User`, required): Owning account.
-* `isEV` (`Boolean`, required): True if electric.
-* `batteryCapacity` (`Number`): Battery capacity.
-* `modelName` (`String`): Vehicle model description.
-* `type` (`String`, enum: `Car`, `Scooter`, `Motorcycle`, `E-Bike`, `Bicycle`, `Three-Wheeler`, `Other`): Class category.
-* `vehicleNumber` (`String`): License plate number (used to prevent duplicate inputs).
+* User, Address: profile, token balance (`greenTokens`), carbon footprint. Aadhaar fields were removed.
+* ElectricityUsage: one document per user per `billingMonth` (unique partial index); stores values, derived CO2/tokens, benchmark and baseline used, anomaly result, `verification` (`bill_scanned` or `self_reported`), acknowledged rules, and for scans the OCR fields, file hash and the user's corrections.
+* BillScan: what the OCR returned (fields, issues, file hash), `status` pending/used. Kept so corrections can later be used to re-tune thresholds.
+* RewardLedger: every token movement. Unique `idempotencyKey`; credits and debits are separate kinds (`electricity, solar, plantation, purchase, trip, signup_bonus, redeem`). The balance on User is updated with atomic `$inc`; the debit is conditional on sufficient balance.
+* Solar, Forestation, TripLog, Vehicle, VehicleRun: activity records.
 
-### 5. `VehicleRun` Schema
-Manages monthly vehicle odometer updates and logs:
-* `vehicleID` (`ObjectId` ref `Vehicle`, required): Referenced vehicle.
-* `lastOdometer` (`Number`): Last recorded odometer value.
-* `currentMonthKMCover` (`Number`): Distance traveled during the current cycle.
-* `currentMonthStartDate` (`Date`): Timestamp tracking month cycles.
-* `totalKMCovered` (`Number`): Lifetime travel distance.
+The ledger entry and the balance update are two writes without a transaction. A crash between them could leave them out of sync; the ledger is the record to reconcile against.
 
-### 6. `Forestation` Schema
-Tracks user's tree-planting logs:
-* `userID` (`ObjectId` ref `User`, required): Owning user.
-* `totalPlants` (`Number`): Cumulative plants planted.
-* `lastPic` (`String`): URL of verification photo.
-* `lastLocation` (`String`): Location address.
-* `lastSpecies` (`Array[String]`): List of tree species.
+## 6. Frontend notes (`frontend-temp/`)
 
----
+* `src/lib/api.js`: single fetch wrapper (base URL, token, `response.ok` check, readable `ApiError`, idempotency keys).
+* `src/lib/useDashboard.js`: loads `/users/sync` then `/users/dashboard`. On failure the UI shows an error rather than made-up numbers.
+* Electricity form: upload or manual entry, then a review step with per-field badges, server-side validation, acknowledgement checkboxes for review-level issues, then a result screen.
+* The `/prediction` page is a what-if estimator. It uses only the ML service's open endpoints and shows nothing when that service is unreachable.
 
-## ⚡ Core API Routing Reference
+## 7. Tests
 
-Authentication middleware validates Clerk's JWT bearer token under `Authorization: Bearer <token>`.
+| Suite | Command | Covers |
+|---|---|---|
+| ML | `cd Backend && python -m pytest tests -q` | OCR extraction, confidence/status, validation rules, anomaly, benchmark, API auth and errors. |
+| Gateway | `cd Backend && npm test` | Auth, scan/validate/submit flow, duplicates, ledger atomicity and idempotency, redeem, uploads, errors, using in-memory MongoDB and a stub ML server. |
+| End-to-end | `ML_PYTHON=... npm test` | Gateway against the real ML service with Tesseract. |
+| OCR eval | `python tests/eval_ocr.py` | 8 degradation conditions on 40 generated bills each; writes `tests/results/ocr_eval.json`. Synthetic data only. |
 
-### Gateway Routes (`/api/v1`)
+Scope of the OCR evaluation: the bills are generated by `tests/billgen.py` in four layouts, so the numbers measure this pipeline on bills like those, not on real utility bills. In that evaluation, clean and mildly degraded inputs read correctly; heavy noise made most fields `missing` (flagged, not guessed); rotation and blur produced a few wrong values, almost all of which were flagged.
 
-#### User Routes (`/users`)
-* `GET /dashboard`: Gathers profile details, lifetime token metrics, current month's electricity units, vehicle runs, and active badges.
-* `POST /sync`: Synchronizes user info from Clerk to MongoDB. Creates a default address and awards a starting balance of `100` green tokens.
-* `PATCH /profile`: Updates user address details, Aadhaar number, and demographics.
-* `POST /redeem`: Deducts tokens from user profile to redeem marketplace items.
+## 8. Operations
 
-#### Activity Submission Routes (`/form`)
-* `POST /electricity`: Logs electricity usage. Checks `homeType` and `carpetArea` features from the user profile, invokes the Python ML service, updates carbon footprint caches, and awards green tokens.
-* `POST /solar`: Logs solar panel installation data with proof upload support.
-* `POST /transport`: Coordinates travel forms. Handles public transit and personal vehicles.
-  * **Public Transit / Cycle**: Estimates carbon offsets and updates tokens.
-  * **Personal Vehicle**: Registers new vehicles or updates existing odometer counts (verifies that updates are higher than the previous log).
-* `POST /plantation`: Validates plant counts, location, and species list. Processes proof picture uploads via **Cloudinary**, and increments `greenTokens` by `10` tokens per tree.
-* `POST /purchase`: Logs green purchases.
-
-#### Marketplace Routes (`/store`)
-* `POST /redeem`: Validates product availability against user token balances. Product codes include:
-  * `VOUCHER_500` (Cost: `500` tokens)
-  * `MERCH_TEE` (Cost: `2000` tokens)
-  * `DONATE_100` (Cost: `100` tokens)
-
----
-
-## Python FastAPI Engine Routes (`main.py`)
-
-* **`POST /parse-bill`**: Extracts invoice data from files (PDF/Image format) via OCR and regular expressions (Regex patterns look for Customer ID, Carpet Area, and Units Used).
-* **`POST /calculate-electricity`**: Implements electricity carbon algorithms. Uses a local machine learning regression model (`electricity_benchmark_model.pkl`) to predict expected carbon footprint based on carpet area and housing type, then rewards users if their grid consumption is below the ML expected benchmark.
-* **`POST /calculate-travel`**: Calculates travel emission metrics. Employs factors based on vehicle types:
-  * `Car` (0.248 kg CO2/km)
-  * `Motorcycle` / `Scooter` (0.114 kg CO2/km)
-  * `E-Bike` (0.077 kg CO2/km)
-  * `Bicycle` (0.000 kg CO2/km)
-  * Comparing travel distances against a baseline of `150` kg CO2 to calculate token awards.
-
----
-
-## Step-by-Step Feature Workflows
-
-### 1. Login & Clerk Synchronisation Workflow
-1. User authenticates on Vercel (`/auth`) via Clerk's widget interface.
-2. The browser captures Clerk's JWT bearer token and sends it to Express.
-3. Express matches the token sub-claim ID (`req.auth.userId`). If the user does not exist in the database, it creates a profile, registers a linked Address, and allocates a starting balance of `100` green tokens.
-
-### 2. Odometer Logging & Commute Calculations
-1. The user logs their commute distance in the transport form.
-2. If the user logs public transit or cycling:
-   - The frontend requests travel calculation endpoints directly.
-   - The backend records trip parameters, updates local token balances, and registers carbon offsets.
-3. If the user registers a personal vehicle:
-   - The backend queries the database for matching vehicle numbers.
-   - If new, the vehicle model and initial odometer values are saved (no tokens awarded).
-   - If existing, the backend validates that the new odometer reading is higher than the previous one, calculates the distance covered, calls the ML service to determine carbon savings against the baseline, and awards green tokens.
-
-### 3. Green Tokens Minting & Redeem
-1. When users earn tokens, the database balance increments.
-2. When users redeem items from the store:
-   - Express validates the token balance against the item cost.
-   - If valid, the database balance is updated, and the redeemed item is generated.
+* The ML service needs the Tesseract binary: use the provided `Backend/Dockerfile` (Render: Docker runtime, Root Directory `Backend`).
+* Required: ML `ML_INTERNAL_TOKEN`, `ALLOWED_ORIGINS`; gateway `MONGODB_URI`, `CLERK_SECRET_KEY`, `ML_API_URL`, `ML_INTERNAL_TOKEN`, `CORS_ORIGIN`, Cloudinary keys.
+* Retrain the benchmark with `training/train_benchmark.py` (instructions in the README).
+* Rotate every secret that was ever committed to this repository.

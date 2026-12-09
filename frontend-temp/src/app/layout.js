@@ -1,6 +1,7 @@
 // app/layout.js
 import './globals.css';
 import { ClerkProvider } from '@clerk/nextjs';
+import AssistantChat from './components/AssistantChat.jsx';
 
 export const metadata = {
   title: 'GreenLens',
@@ -17,6 +18,7 @@ export default function RootLayout({ children }) {
       <html lang="en">
         <body>
           {children}
+          <AssistantChat />
         </body>
       </html>
     </ClerkProvider>

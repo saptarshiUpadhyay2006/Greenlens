@@ -1,0 +1,83 @@
+{
+  "model_version": "2026.12.09",
+  "trained_at": "2026-12-09T04:29:25+00:00",
+  "data": {
+    "source": "U.S. EIA RECS 2020 public microdata (recs2020_public_v7.csv)",
+    "sha256": "8d5f6d3120d2cbc2535151c7d455e7a536ca9768f773e15edd45932ec38b3592",
+    "rows_in_file": 18496,
+    "rows_used": 17522,
+    "excluded": "mobile homes (TYPEHUQ=1); rows with non-positive area or kWh",
+    "target": "monthly kWh = annual KWH / 12",
+    "reference_population": "U.S. households (not calibrated to Indian homes)",
+    "train_rows": 14017,
+    "holdout_rows": 3505
+  },
+  "reference_median_monthly_kwh": 770.6858333333334,
+  "features": [
+    "area_sqft",
+    "is_house"
+  ],
+  "feature_notes": "area_sqft = RECS TOTSQFT_EN (includes basements/garages); is_house = single-family detached/attached",
+  "hyperparameters": {
+    "max_depth": 2,
+    "n_estimators": 100,
+    "learning_rate": 0.05,
+    "min_child_weight": 20,
+    "subsample": 0.8,
+    "monotone_constraints": "area_sqft increasing"
+  },
+  "cv_pinball_loss_p50_train_only": {
+    "depth=2,n=100": 187.9237199218776,
+    "depth=2,n=200": 188.02139500817762,
+    "depth=2,n=400": 188.14993774707082,
+    "depth=3,n=100": 187.94525191930012,
+    "depth=3,n=200": 188.05404202387484,
+    "depth=3,n=400": 188.1448323218166,
+    "depth=4,n=100": 187.97869283114164,
+    "depth=4,n=200": 188.0685248022391,
+    "depth=4,n=400": 188.15410349352013
+  },
+  "selected_by_cv": "depth=2,n=100",
+  "holdout": {
+    "model_p50": {
+      "MAE": 375.0977984837973,
+      "RMSE": 563.4341661944427,
+      "R2": 0.15349102341891419
+    },
+    "baseline_global_median": {
+      "MAE": 420.4603285782216,
+      "RMSE": 625.028329510031,
+      "R2": -0.041704679090608154
+    },
+    "baseline_dwelling_type_median": {
+      "MAE": 394.1398975273419,
+      "RMSE": 597.2153762436087,
+      "R2": 0.04894163011994246
+    },
+    "baseline_median_kwh_per_sqft_x_area": {
+      "MAE": 421.149075537922,
+      "RMSE": 599.1071745002525,
+      "R2": 0.042906754542043735
+    },
+    "interval_p10_p90_coverage": 0.792867332382311,
+    "interval_nominal_coverage": 0.8,
+    "pinball_loss_p50": {
+      "model": 187.54889924189865,
+      "dwelling_type_median": 197.06994876367094
+    },
+    "share_of_predictions_below_zero_before_clipping": 0.0
+  },
+  "library_versions": {
+    "xgboost": "2.1.1",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "python": "3.11.15"
+  },
+  "limitations": [
+    "Reference population is U.S. households; Indian consumption levels are typically much lower.",
+    "Only floor area and dwelling type are used; climate, household size and appliances are not.",
+    "Floor area in RECS is not identical to carpet area on an Indian bill.",
+    "Bungalow, villa, independent house and farmhouse are all treated as 'house'."
+  ],
+  "shipped_models_trained_on": "all rows_used (hold-out metrics above come from the 80/20 split)"
+}

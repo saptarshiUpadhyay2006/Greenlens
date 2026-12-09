@@ -1,87 +1,48 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apiError.js";
 import { ApiResponse } from "../utils/apiResponse.js";
-import { User } from "../models/models.js";
-import { Forestation } from "../models/models.js";
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
-import axios from "axios";
+import { Forestation, User } from "../models/models.js";
+import { creditTokens, ledgerHas } from "../services/rewards.js";
+import { uploadBuffer } from "../utils/cloudinary.js";
+import { sha256, sniff } from "../utils/file.js";
+import { proofMeta, recordCredited, verifyProof } from "../services/ai/proof.js";
+import { toNumber, toText } from "../utils/validate.js";
 
-const TOKENS_PER_PLANT = 10; // You can make this logic more complex later
+const TOKENS_PER_PLANT = 10;
 
 export const logPlanting = asyncHandler(async (req, res) => {
-  // 1. Get data from form and user
-  const { plantCount, plantationLocation, treeSpecies } = req.body;
-  const clerkId = req.auth.userId;
-
-  // 2. Validate form data
-  const numPlantCount = Number(plantCount);
-  if (!numPlantCount || numPlantCount <= 0) {
-    throw new ApiError(400, "A valid plant count is required.");
+  const count = toNumber(req.body?.plantCount, "Plant count", { min: 1, max: 500, integer: true });
+  const location = toText(req.body?.plantationLocation, "Plantation location", { max: 160 });
+  const rawSpecies = req.body?.treeSpecies;
+  const species = (Array.isArray(rawSpecies) ? rawSpecies : [rawSpecies]).map((s) => String(s ?? "").trim()).filter(Boolean);
+  if (!species.length || species.length > 20 || species.some((s) => s.length > 60)) {
+    throw new ApiError(400, "Provide between 1 and 20 tree species (up to 60 characters each).");
   }
-  // [NEW] Validate new fields
-  if (!plantationLocation || plantationLocation.trim() === "") {
-    throw new ApiError(400, "Plantation location is required.");
-  }
-  // Check if species are provided (can be a string or array)
-  if (!treeSpecies || treeSpecies.length === 0) {
-    throw new ApiError(400, "Tree species are required.");
-  }
+  if (!req.file) throw new ApiError(400, "A photo of the plantation is required for verification.");
+  if (!["png", "jpeg", "webp"].includes(sniff(req.file.buffer))) throw new ApiError(415, "The photo must be a JPG, PNG or WebP image.");
+  const user = await User.findOne({ clerkId: req.auth.userId });
+  if (!user) throw new ApiError(404, "User not found");
 
-  // 3. Find the user
-  const user = await User.findOne({ clerkId });
-  if (!user) {
-    throw new ApiError(404, "User not found");
-  }
+  const key = `plantation:${sha256(req.file.buffer)}`; // one reward per photo
+  if (await ledgerHas(key)) throw new ApiError(409, "This photo was already used for a reward.");
 
-  // 4. Handle the image upload
-  const imageLocalPath = req.file?.path;
-  if (!imageLocalPath) {
-    throw new ApiError(400, "An image file is required for verification");
-  }
+  // checked before the upload and before any tokens move, so a rejected photo costs nothing and is not stored
+  const proof = await verifyProof({ kind: "plantation", userId: user._id, buffer: req.file.buffer, filename: req.file.originalname,
+    mime: req.file.mimetype, claim: { count, species, location } });
+  const imageUrl = await uploadBuffer(req.file.buffer, { folder: "greenlens/plantation" });
+  const tokens = count * TOKENS_PER_PLANT;
+  const credit = await creditTokens({
+    userId: user._id, kind: "plantation", tokens, idempotencyKey: key, meta: { count, location, species, ...proofMeta(proof) },
+  });
+  if (credit.duplicate) throw new ApiError(409, "This photo was already used for a reward.");
+  await recordCredited(proof, { imageUrl });
 
-  const cloudinaryResponse = await uploadOnCloudinary(imageLocalPath);
-  if (!cloudinaryResponse || !cloudinaryResponse.url) {
-    throw new ApiError(500, "Failed to upload image");
-  }
-  const imageUrl = cloudinaryResponse.url;
-
-  // 5. Calculate tokens
-  const tokensEarned = numPlantCount * TOKENS_PER_PLANT;
-
-  // 6. Update the Forestation document
   const forestation = await Forestation.findOneAndUpdate(
-    { userID: user._id }, // Find the user's summary doc
-    {
-      $inc: { totalPlants: numPlantCount }, // Increment total plant count
-      $set: {
-        lastPic: imageUrl, // Set the last picture
-        lastLocation: plantationLocation, // Set the last location
-        lastSpecies: treeSpecies, // Set the last species
-      },
-    },
-    { new: true, upsert: true } // `upsert: true` creates a new doc if none exists
+    { userID: user._id },
+    { $inc: { totalPlants: count }, $set: { lastPic: imageUrl, lastLocation: location, lastSpecies: species } },
+    { new: true, upsert: true }
   );
-
-  // 7. Update the User's tokens
-  user.greenTokens += tokensEarned;
-  await user.save({ validateBeforeSave: false });
-
-  // 8. Send response
-  return res.status(201).json(
-    new ApiResponse(
-      201,
-      {
-        plantsAdded: numPlantCount,
-        tokensEarned: tokensEarned,
-        totalPlants: forestation.totalPlants,
-        newTotalTokens: user.greenTokens,
-        lastPlanting: {
-          location: forestation.lastLocation,
-          species: forestation.lastSpecies,
-          pic: forestation.lastPic,
-        },
-      },
-      "Planting logged successfully!"
-    )
-  );
+  return res.status(201).json(new ApiResponse(201, {
+    plantsAdded: count, tokensEarned: tokens, totalPlants: forestation.totalPlants, newTotalTokens: credit.balance,
+  }, "Planting logged successfully!"));
 });

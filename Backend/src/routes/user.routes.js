@@ -1,22 +1,14 @@
 import { Router } from "express";
-import { getUserDashboard, syncUser, redeemTokens } from "../controllers/user.controller.js";
-import { updateUserProfile } from "../controllers/profile.controller.js"; 
-import { authMiddleware } from "../middlewares/auth.middleware.js";
+import { getUserDashboard, syncUser, redeemTokens, listRedemptions } from "../controllers/user.controller.js";
+import { updateUserProfile } from "../controllers/profile.controller.js";
 
-const router = Router();
-
-router.use(authMiddleware);
-
-// Route to get all dashboard data
-router.route("/dashboard").get(getUserDashboard);
-
-// Route to sync Clerk user with local DB
-router.route("/sync").post(syncUser);
-
-// Route for updating the profile
-router.route("/profile").patch(updateUserProfile);
-
-// Route for token redemption/burn
-router.route("/redeem").post(redeemTokens);
-
-export default router;
+export default function userRoutes({ auth, limits }) {
+  const router = Router();
+  router.use(auth, limits.general);
+  router.get("/dashboard", getUserDashboard);
+  router.post("/sync", syncUser);
+  router.patch("/profile", limits.write, updateUserProfile);
+  router.get("/redemptions", listRedemptions);
+  router.post("/redeem", limits.write, redeemTokens);
+  return router;
+}

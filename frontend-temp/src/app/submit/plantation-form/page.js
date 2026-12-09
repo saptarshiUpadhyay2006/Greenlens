@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import Footer from '../../components/Footer.jsx';
+import { apiFetch } from '../../../lib/api.js';
 
 export default function PlantationForm() {
   const { getToken } = useAuth();
@@ -17,6 +18,8 @@ export default function PlantationForm() {
   });
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
@@ -39,92 +42,37 @@ export default function PlantationForm() {
     setFormData({ ...formData, treeTypes: newTypes });
   };
 
-  const calculateTokens = () => {
-    const trees = parseInt(formData.numberOfTrees) || 0;
-    const baseTokens = trees * 50;
-    const bonusTokens = trees * 15; // Eco native species bonus assumed
-    const totalTokens = baseTokens + bonusTokens;
-    const co2Saved = parseFloat((trees * 1.83).toFixed(2));
-    return { tokensEarned: totalTokens, co2Saved };
-  };
-
   const handleSubmit = async () => {
-    // Validate form
-    if (!formData.numberOfTrees || !formData.location) {
-      alert("⚠️ Please fill in all required fields");
+    const species = formData.treeTypes.map((t) => t.trim());
+    if (!formData.numberOfTrees || !formData.location.trim()) {
+      setError('Please enter how many trees you planted and where.');
       return;
     }
-
-    if (formData.treeTypes.some(type => !type.trim())) {
-      alert("⚠️ Please fill in all tree types");
+    if (species.some((t) => !t)) {
+      setError('Please fill in every tree type, or remove the empty ones.');
+      return;
+    }
+    if (!formData.imageFile) {
+      setError('Please attach a photo of the plantation. It is required for verification.');
       return;
     }
 
     setIsSubmitting(true);
-    console.log('Plantation Data Submitted:', formData);
-
-    // Calculate tokens and co2 saved
-    const { tokensEarned, co2Saved } = calculateTokens();
-    const trees = parseInt(formData.numberOfTrees) || 0;
-
-    // Sync with Express backend
+    setError('');
     try {
-      const token = await getToken();
-      if (token) {
-        const bodyFormData = new FormData();
-        bodyFormData.append("location", formData.location);
-        bodyFormData.append("numberOfTrees", formData.numberOfTrees);
-        formData.treeTypes.forEach((type, index) => {
-          bodyFormData.append(`treeTypes[${index}]`, type);
-        });
-
-        if (formData.imageFile) {
-          bodyFormData.append("plantImage", formData.imageFile);
-        } else {
-          // Fallback dummy file to satisfy backend required file check
-          const blob = new Blob(["mock tree image"], { type: "text/plain" });
-          bodyFormData.append("plantImage", blob, "mock-tree.txt");
-        }
-
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'}/form/plantation`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          },
-          body: bodyFormData
-        });
-      }
+      const body = new FormData();
+      body.append('plantCount', formData.numberOfTrees);
+      body.append('plantationLocation', formData.location.trim());
+      species.forEach((t) => body.append('treeSpecies', t));
+      body.append('plantImage', formData.imageFile);
+      const data = await apiFetch(getToken, '/form/plantation', { method: 'POST', formData: body });
+      setResult(data);
+      setSubmitted(true);
     } catch (err) {
-      console.warn("Backend server offline, falling back to localStorage sync:", err);
-    }
-
-    // Update simulated values in localStorage
-    if (typeof window !== 'undefined') {
-      const currentSimulated = parseFloat(localStorage.getItem('simulatedTokens') || '0');
-      localStorage.setItem('simulatedTokens', (currentSimulated + tokensEarned).toString());
-
-      const currentCategory = parseFloat(localStorage.getItem('simulatedTokens_Other') || '0');
-      localStorage.setItem('simulatedTokens_Other', (currentCategory + tokensEarned).toString());
-
-      const currentCo2 = parseFloat(localStorage.getItem('simulatedCo2Saved') || '0');
-      localStorage.setItem('simulatedCo2Saved', (currentCo2 + co2Saved).toString());
-
-      const currentSubmissions = parseInt(localStorage.getItem('simulatedSubmissions') || '0');
-      localStorage.setItem('simulatedSubmissions', (currentSubmissions + 1).toString());
-
-      const currentTrees = parseInt(localStorage.getItem('simulatedTreesPlanted') || '0');
-      localStorage.setItem('simulatedTreesPlanted', (currentTrees + trees).toString());
-    }
-
-    alert(`✅ Data submitted successfully!\n🌿 Monthly CO2 Absorbed: ${co2Saved} kg\n🪙 Green Tokens Earned: ${tokensEarned}`);
-
-    setSubmitted(true);
-    
-    setTimeout(() => {
-      setSubmitted(false);
+      setError(err.message);
+    } finally {
       setIsSubmitting(false);
-      router.push('/home');
-    }, 2000);
+    }
   };
 
   return (
@@ -215,12 +163,12 @@ export default function PlantationForm() {
 
           <div>
             <label className="block text-sm font-medium text-green-900 mb-2">
-              Upload Proof Image (Optional)
+              Upload Proof Image *
             </label>
             <div className="relative">
               <input
                 type="file"
-                accept=".jpg,.jpeg,.png"
+                accept=".jpg,.jpeg,.png,.webp"
                 onChange={handleFileChange}
                 className="hidden"
                 id="plantation-upload"
@@ -233,15 +181,27 @@ export default function PlantationForm() {
                 <span className="text-sm text-green-700 text-center">
                   {formData.imageFile 
                     ? formData.imageFile.name 
-                    : 'Click to upload image proof (JPG, PNG)'}
+                    : 'Click to upload image proof (JPG, PNG, WebP)'}
                 </span>
                 <span className="text-xs text-green-600 mt-1">
                   Photo should show planted trees clearly
                 </span>
               </label>
+              <p className="text-xs text-green-600 mt-2">
+                Photos may be checked automatically. Use your own, original photo; copies of photos already used are not accepted.
+              </p>
             </div>
           </div>
 
+          {error && (
+            <div role="alert" className="p-3 rounded-xl border border-red-300 bg-red-50 text-red-900 text-sm">{error}</div>
+          )}
+          {submitted && result && (
+            <div className="p-4 rounded-xl bg-green-50 text-green-900 text-sm space-y-2">
+              <p><strong>Saved.</strong> {result.plantsAdded} plants added (total {result.totalPlants}), {result.tokensEarned} tokens earned.</p>
+              <button type="button" onClick={() => router.push('/home')} className="underline">Back to dashboard</button>
+            </div>
+          )}
           <motion.button
             type="button"
             onClick={handleSubmit}
@@ -253,7 +213,7 @@ export default function PlantationForm() {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Calculating & Submitting...
+                Submitting...
               </>
             ) : submitted ? (
               <>
@@ -268,7 +228,7 @@ export default function PlantationForm() {
 
         <div className="mt-6 p-4 bg-green-50 rounded-xl">
           <p className="text-sm text-green-900">
-            🌳 <strong>Token Reward:</strong> Earn Green Tokens calculated dynamically based on your trees planted. Native bio-species get bonus ecosystem rewards!
+            🌳 <strong>Token Reward:</strong> Tokens are awarded per tree planted. A clear photo of the plantation is required, and each photo can be used once.
           </p>
         </div>
       </motion.div>

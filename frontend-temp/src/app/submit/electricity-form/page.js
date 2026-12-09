@@ -1,197 +1,214 @@
 'use client';
 import { motion } from 'framer-motion';
-import { Zap, Upload, CheckCircle } from 'lucide-react';
-import { useState } from 'react';
+import { Zap, Upload, CheckCircle, AlertTriangle, Info, FileText, PencilLine } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import Footer from '../../components/Footer.jsx';
+import { apiFetch, ApiError } from '../../../lib/api.js';
 
+const HOME_TYPES = ['Apartment', 'Bungalow', 'Villa', 'Independent House', 'Farmhouse', 'House', 'Other'];
+
+const EMPTY = {
+  customer_id: '', billing_month: '', period_start: '', period_end: '',
+  previous_reading: '', current_reading: '', units_consumed: '', solar_used: '0',
+  carpet_area: '', home_type: '',
+};
+
+// Field label + input type, in review order.
+const FIELD_DEFS = [
+  { key: 'customer_id', label: 'Customer / consumer ID', type: 'text' },
+  { key: 'billing_month', label: 'Billing month', type: 'month' },
+  { key: 'period_start', label: 'Period start', type: 'date' },
+  { key: 'period_end', label: 'Period end', type: 'date' },
+  { key: 'previous_reading', label: 'Previous meter reading', type: 'number' },
+  { key: 'current_reading', label: 'Current meter reading', type: 'number' },
+  { key: 'units_consumed', label: 'Units consumed (kWh)', type: 'number' },
+  { key: 'solar_used', label: 'Solar units you generated and used (kWh)', type: 'number', help: 'Leave 0 if you have no solar.' },
+  { key: 'carpet_area', label: 'Carpet area (sq ft)', type: 'number' },
+];
+
+const toStr = (v) => (v === null || v === undefined ? '' : String(v));
+const toNum = (s) => (s === '' || s === null || s === undefined || Number.isNaN(Number(s)) ? null : Number(s));
+
+/** Browser form state -> the snake_case payload the gateway expects. */
+function payloadFrom(f) {
+  return {
+    customer_id: f.customer_id.trim() || null,
+    billing_month: f.billing_month || null,
+    period_start: f.period_start || null,
+    period_end: f.period_end || null,
+    previous_reading: toNum(f.previous_reading),
+    current_reading: toNum(f.current_reading),
+    units_consumed: toNum(f.units_consumed),
+    solar_used: toNum(f.solar_used) ?? 0,
+    carpet_area: toNum(f.carpet_area),
+    home_type: f.home_type || null,
+  };
+}
+
+const STATUS_STYLE = {
+  ok: 'bg-green-100 text-green-800',
+  low_confidence: 'bg-orange-100 text-orange-800',
+  ambiguous: 'bg-orange-100 text-orange-800',
+  missing: 'bg-gray-200 text-gray-700',
+};
+const STATUS_LABEL = {
+  ok: 'Read from bill',
+  low_confidence: 'Low OCR confidence - check',
+  ambiguous: 'Ambiguous - check',
+  missing: 'Not found - enter it',
+};
+
+function FieldBadge({ scanField }) {
+  if (!scanField) return null;
+  const pct = typeof scanField.confidence === 'number' ? ` (${Math.round(scanField.confidence * 100)}% OCR score)` : '';
+  return (
+    <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[scanField.status] || STATUS_STYLE.missing}`}>
+      {(STATUS_LABEL[scanField.status] || scanField.status) + (scanField.status === 'missing' ? '' : pct)}
+    </span>
+  );
+}
+
+const SEVERITY_STYLE = {
+  error: 'border-red-300 bg-red-50 text-red-900',
+  review: 'border-orange-300 bg-orange-50 text-orange-900',
+  info: 'border-blue-200 bg-blue-50 text-blue-900',
+};
 
 export default function ElectricityForm() {
   const { getToken } = useAuth();
   const router = useRouter();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isScanning, setIsScanning] = useState(false);
-  const [formData, setFormData] = useState({
-    customerId: '',
-    unitsConsumed: '',
-    homeType: '',
-    carpetArea: '',
-    billFile: null
-  });
-  const [submitted, setSubmitted] = useState(false);
+  const [step, setStep] = useState('input'); // input | review | result
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [file, setFile] = useState(null);
+  const [scan, setScan] = useState(null); // { scanId, fields, issues, document, confidenceNote }
+  const [form, setForm] = useState(EMPTY);
+  const [profile, setProfile] = useState({ homeType: null, carpetArea: null });
+  const [check, setCheck] = useState({ issues: [], duplicate: false, anomaly: null, pending: false });
+  const [acknowledged, setAcknowledged] = useState([]);
+  const [result, setResult] = useState(null);
+  const submitKey = useRef(false);
 
-  const scanBill = async (file) => {
-    if (!file) return;
-    setIsScanning(true);
-    try {
-      const data = new FormData();
-      data.append('file', file);
-      
-      const response = await fetch(`${process.env.NEXT_PUBLIC_ML_API_URL || 'http://localhost:8000'}/parse-bill`, {
-        method: 'POST',
-        body: data,
-      });
-      const res = await response.json();
-      if (res.status === 'success') {
-        setFormData(prev => ({
-          ...prev,
-          customerId: res.customer_id || prev.customerId,
-          unitsConsumed: res.units_consumed ? res.units_consumed.toString() : prev.unitsConsumed,
-          carpetArea: res.carpet_area ? res.carpet_area.toString() : prev.carpetArea,
-          homeType: res.home_type || prev.homeType
+  // Prefill home type / area from the saved profile so a manual entry starts from known values.
+  useEffect(() => {
+    let alive = true;
+    apiFetch(getToken, '/form/electricity')
+      .then((d) => {
+        if (!alive || !d?.profile) return;
+        setProfile(d.profile);
+        setForm((f) => ({
+          ...f,
+          home_type: f.home_type || d.profile.homeType || '',
+          carpet_area: f.carpet_area || toStr(d.profile.carpetArea),
         }));
-        alert(`⚡ Bill Analysed successfully!\n• Customer ID: ${res.customer_id}\n• Units: ${res.units_consumed} kWh\n• Area: ${res.carpet_area} sq ft\n• Type: ${res.home_type}`);
-      } else {
-        alert("⚠️ Failed to parse bill details.");
-      }
-    } catch (err) {
-      console.error("Error scanning bill:", err);
-      alert("⚠️ Error connecting to AI OCR Engine.");
-    } finally {
-      setIsScanning(false);
-    }
-  };
+      })
+      .catch(() => {}); // prefill is a convenience; the form works without it
+    return () => { alive = false; };
+  }, [getToken]);
 
-  const handleFileChange = async (e) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setFormData(prev => ({ ...prev, billFile: file }));
-      await scanBill(file);
-    }
-  };
+  const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
-
-  const calculateTokens = async () => {
+  const scanFile = useCallback(async (chosen) => {
+    setBusy(true);
+    setError('');
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_ML_API_URL || 'http://localhost:8000'}/calculate-electricity`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          homeType: formData.homeType.charAt(0).toUpperCase() + formData.homeType.slice(1),
-          carpetArea_sqft: parseFloat(formData.carpetArea),
-          monthly_unitsUsed_kwh: parseFloat(formData.unitsConsumed),
-          monthly_solarUsed_kwh: 0.0
-        })
+      const fd = new FormData();
+      fd.append('bill', chosen);
+      const data = await apiFetch(getToken, '/form/electricity/scan', { method: 'POST', formData: fd });
+      setScan(data);
+      const v = (k) => toStr(data.fields?.[k]?.value);
+      setForm({
+        ...EMPTY,
+        customer_id: v('customer_id'), billing_month: v('billing_month'),
+        period_start: v('period_start'), period_end: v('period_end'),
+        previous_reading: v('previous_reading'), current_reading: v('current_reading'),
+        units_consumed: v('units_consumed'),
+        carpet_area: v('carpet_area') || toStr(data.profile?.carpetArea),
+        home_type: v('home_type') || data.profile?.homeType || '',
       });
-
-      const data = await response.json();
-      if (data.status === 'success') {
-        const multipliers = {
-          'apartment': 0.3,
-          'bungalow': 0.45,
-          'villa': 0.5,
-          'independent-house': 0.4,
-          'farmhouse': 0.48
-        };
-        const mult = multipliers[formData.homeType.toLowerCase()] || 0.35;
-        const expectedUnits = parseFloat(formData.carpetArea) * mult;
-        const expectedCo2 = expectedUnits * 0.384;
-        const co2Saved = Math.max(0, expectedCo2 - data.user_co2_footprint_kg);
-
-        return {
-          tokensEarned: data.tokens_awarded,
-          userCo2: data.user_co2_footprint_kg,
-          co2Saved: parseFloat(co2Saved.toFixed(2))
-        };
-      }
+      setAcknowledged([]);
+      setStep('review');
     } catch (err) {
-      console.warn("ML Engine offline or error, falling back to local math calculation:", err);
+      setError(err.message);
+    } finally {
+      setBusy(false);
     }
+  }, [getToken]);
 
-    // Fallback formula matching prediction page:
-    const ELECTRICITY_FACTOR_KWH = 0.384;
-    const actualCo2 = parseFloat(formData.unitsConsumed) * ELECTRICITY_FACTOR_KWH;
-    
-    const multipliers = {
-      'apartment': 0.3,
-      'bungalow': 0.45,
-      'villa': 0.5,
-      'independent-house': 0.4,
-      'farmhouse': 0.48
-    };
-    const mult = multipliers[formData.homeType.toLowerCase()] || 0.35;
-    const expectedUnits = parseFloat(formData.carpetArea) * mult;
-    const expectedCo2 = expectedUnits * ELECTRICITY_FACTOR_KWH;
-    const co2Saved = Math.max(0, expectedCo2 - actualCo2);
-
-    let tokens = 10; // base reward
-    if (actualCo2 < expectedCo2) {
-      tokens += Math.floor(co2Saved * 0.1);
-    }
-
-    return {
-      tokensEarned: tokens,
-      userCo2: parseFloat(actualCo2.toFixed(2)),
-      co2Saved: parseFloat(co2Saved.toFixed(2))
-    };
+  const onFile = (e) => {
+    const chosen = e.target.files?.[0];
+    if (!chosen) return;
+    setFile(chosen);
+    scanFile(chosen);
   };
 
-  const handleSubmit = async (e) => {
+  const startManual = () => {
+    setScan(null);
+    setFile(null);
+    setError('');
+    setForm((f) => ({
+      ...EMPTY,
+      home_type: f.home_type || profile.homeType || '',
+      carpet_area: f.carpet_area || toStr(profile.carpetArea),
+    }));
+    setAcknowledged([]);
+    setStep('review');
+  };
+
+  // Re-validate on the server (debounced) whenever the user edits a value.
+  const payload = useMemo(() => payloadFrom(form), [form]);
+  useEffect(() => {
+    if (step !== 'review') return undefined;
+    let alive = true;
+    setCheck((c) => ({ ...c, pending: true }));
+    const t = setTimeout(async () => {
+      try {
+        const d = await apiFetch(getToken, '/form/electricity/validate', { method: 'POST', json: { values: payload } });
+        if (alive) setCheck({ issues: d.issues || [], duplicate: !!d.duplicate, anomaly: d.anomaly || null, pending: false });
+      } catch (err) {
+        if (alive) {
+          setCheck({ issues: [], duplicate: false, anomaly: null, pending: false });
+          setError(err.message);
+        }
+      }
+    }, 600);
+    return () => { alive = false; clearTimeout(t); };
+  }, [payload, step, getToken]);
+
+  const errors = check.issues.filter((i) => i.severity === 'error');
+  const reviews = check.issues.filter((i) => i.severity === 'review');
+  const infos = check.issues.filter((i) => i.severity === 'info');
+  const unacknowledged = reviews.filter((i) => !acknowledged.includes(i.rule));
+  const canSubmit = !busy && !check.pending && errors.length === 0 && unacknowledged.length === 0 && !check.duplicate;
+  const toggleAck = (rule) => setAcknowledged((a) => (a.includes(rule) ? a.filter((r) => r !== rule) : [...a, rule]));
+
+  const submit = async (e) => {
     e.preventDefault();
-    
-    // Validate form
-    if (!formData.customerId || !formData.unitsConsumed || !formData.homeType || 
-        !formData.carpetArea) {
-      alert("⚠️ Please fill all required fields");
-      return;
-    }
-
-    setIsSubmitting(true);
-    console.log('Electricity Bill Submitted:', formData);
-    
-    // Calculate simulated/ML tokens
-    const { tokensEarned, userCo2, co2Saved } = await calculateTokens();
-    
-    // Sync with Express backend
+    if (!canSubmit || submitKey.current) return;
+    submitKey.current = true; // guards against a double click while the request is in flight
+    setBusy(true);
+    setError('');
     try {
-      const token = await getToken();
-      if (token) {
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'}/form/electricity`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            unitsUsed: parseFloat(formData.unitsConsumed),
-            solarUsed: 0.0,
-            month: new Date().toLocaleString('default', { month: 'short' }),
-            homeType: formData.homeType,
-            carpetArea: parseFloat(formData.carpetArea)
-          })
-        });
-      }
+      const data = await apiFetch(getToken, '/form/electricity', {
+        method: 'POST',
+        json: { scanId: scan?.scanId, values: payload, acknowledged },
+      });
+      setResult(data);
+      setStep('result');
     } catch (err) {
-      console.warn("Backend server offline, falling back to localStorage sync:", err);
+      if (err instanceof ApiError && err.status === 422 && err.issues?.length) {
+        setCheck((c) => ({ ...c, issues: err.issues }));
+      }
+      setError(err.message);
+    } finally {
+      submitKey.current = false;
+      setBusy(false);
     }
-
-    // Update simulated values in localStorage
-    if (typeof window !== 'undefined') {
-      const currentSimulated = parseFloat(localStorage.getItem('simulatedTokens') || '0');
-      localStorage.setItem('simulatedTokens', (currentSimulated + tokensEarned).toString());
-
-      const currentCategory = parseFloat(localStorage.getItem('simulatedTokens_Electricity') || '0');
-      localStorage.setItem('simulatedTokens_Electricity', (currentCategory + tokensEarned).toString());
-
-      const currentCo2 = parseFloat(localStorage.getItem('simulatedCo2Saved') || '0');
-      localStorage.setItem('simulatedCo2Saved', (currentCo2 + co2Saved).toString());
-
-      const currentSubmissions = parseInt(localStorage.getItem('simulatedSubmissions') || '0');
-      localStorage.setItem('simulatedSubmissions', (currentSubmissions + 1).toString());
-    }
-
-    alert(`✅ Data submitted successfully!\n🌿 Carbon Footprint: ${userCo2} kg CO2\n🌿 Carbon Saved: ${co2Saved} kg CO2\n🪙 Green Tokens Earned: ${tokensEarned}`);
-    
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      setIsSubmitting(false);
-      router.push('/home');
-    }, 2000);
   };
 
-  return (
+  const shell = (children) => (
     <div className="min-h-screen bg-gradient-to-b from-yellow-50 to-amber-200 py-12 px-4 flex flex-col justify-between">
       <div className="flex-grow mb-12">
         <motion.div
@@ -200,146 +217,242 @@ export default function ElectricityForm() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 mb-6">
             <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
               <Zap className="w-6 h-6 text-yellow-600" />
             </div>
             <div>
               <h1 className="text-3xl font-bold text-yellow-900">Electricity Bill</h1>
-              <p className="text-yellow-700">Earn tokens for energy conservation</p>
+              <p className="text-yellow-700">Log a bill, compare it with your own history, earn tokens</p>
             </div>
           </div>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-6 text-yellow-600">
-          <div>
-            <label className="block text-sm font-medium text-yellow-900 mb-2">
-              Customer ID *
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.customerId}
-              onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-yellow-300 rounded-xl focus:outline-none focus:border-yellow-600 transition-colors"
-              placeholder="Enter your electricity customer ID"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-yellow-900 mb-2">
-              Units Consumed (kWh) *
-            </label>
-            <input
-              type="number"
-              required
-              min="0"
-              step="0.01"
-              value={formData.unitsConsumed}
-              onChange={(e) => setFormData({ ...formData, unitsConsumed: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-yellow-300 rounded-xl focus:outline-none focus:border-yellow-600 transition-colors"
-              placeholder="e.g., 250"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-yellow-900 mb-2">
-              Home Type *
-            </label>
-            <select
-              required
-              value={formData.homeType}
-              onChange={(e) => setFormData({ ...formData, homeType: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-yellow-300 rounded-xl focus:outline-none focus:border-yellow-600 transition-colors"
-            >
-              <option value="">Select home type</option>
-              <option value="apartment">Apartment</option>
-              <option value="bungalow">Bungalow</option>
-              <option value="villa">Villa</option>
-              <option value="independent-house">Independent House</option>
-              <option value="farmhouse">Farmhouse</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-yellow-900 mb-2">
-              Carpet Area (sq ft) *
-            </label>
-            <input
-              type="number"
-              required
-              min="0"
-              value={formData.carpetArea}
-              onChange={(e) => setFormData({ ...formData, carpetArea: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-yellow-300 rounded-xl focus:outline-none focus:border-yellow-600 transition-colors"
-              placeholder="e.g., 1200"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-yellow-900 mb-2">
-              Upload Electricity Bill (Optional)
-            </label>
-            <div className="relative">
-              <input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={handleFileChange}
-                className="hidden"
-                id="bill-upload"
-              />
-              <label
-                htmlFor="bill-upload"
-                className="w-full px-4 py-6 border-2 border-dashed border-yellow-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-yellow-600 transition-colors"
-              >
-                <Upload className="w-8 h-8 text-yellow-600 mb-2" />
-                <span className="text-sm text-yellow-700 text-center">
-                  {formData.billFile ? formData.billFile.name : 'Click to upload bill (PDF, JPG, PNG)'}
-                </span>
-              </label>
-            </div>
-            {isScanning && (
-              <div className="mt-2 flex items-center justify-center gap-2 text-yellow-800 text-sm font-medium animate-pulse">
-                <div className="w-4 h-4 border-2 border-yellow-700 border-t-transparent rounded-full animate-spin"></div>
-                Analyzing bill details using AI OCR...
-              </div>
-            )}
-          </div>
-
-          <motion.button
-            type="submit"
-            disabled={isSubmitting || submitted}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="w-full py-4 bg-gradient-to-r from-yellow-600 to-amber-700 text-white rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? (
-              <>
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                Calculating & Submitting...
-              </>
-            ) : submitted ? (
-              <>
-                <CheckCircle className="w-5 h-5" />
-                Submitted Successfully!
-              </>
-            ) : (
-              'Submit & Earn Tokens'
-            )}
-          </motion.button>
-        </form>
-
-        <div className="mt-6 p-4 bg-yellow-50 rounded-xl">
-          <p className="text-sm text-yellow-900">
-            💡 <strong>Token Reward:</strong> Earn Green Tokens calculated dynamically by our ML model based on your carbon conservation compared to expected local baselines.
-          </p>
-        </div>
-      </motion.div>
+          {children}
+        </motion.div>
       </div>
       <Footer />
     </div>
+  );
+
+  const errorBox = error && (
+    <div role="alert" className="mb-4 p-3 rounded-xl border border-red-300 bg-red-50 text-red-900 text-sm">{error}</div>
+  );
+
+  // ---------- Step 1: choose how to enter the bill ----------
+  if (step === 'input') {
+    return shell(
+      <>
+        {errorBox}
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={onFile} className="hidden" id="bill-upload" disabled={busy} />
+        <label
+          htmlFor="bill-upload"
+          className="w-full px-4 py-8 border-2 border-dashed border-yellow-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-yellow-600 transition-colors"
+        >
+          <Upload className="w-8 h-8 text-yellow-600 mb-2" />
+          <span className="text-sm text-yellow-800 text-center font-medium">
+            {file ? file.name : 'Upload your bill (PDF, JPG or PNG)'}
+          </span>
+          <span className="text-xs text-yellow-700 mt-1 text-center">
+            We read the values for you, then you check every one before anything is saved.
+          </span>
+        </label>
+        {busy && (
+          <div className="mt-3 flex items-center justify-center gap-2 text-yellow-800 text-sm font-medium">
+            <div className="w-4 h-4 border-2 border-yellow-700 border-t-transparent rounded-full animate-spin" />
+            Reading your bill...
+          </div>
+        )}
+        <div className="my-4 text-center text-sm text-yellow-700">or</div>
+        <button
+          type="button"
+          onClick={startManual}
+          disabled={busy}
+          className="w-full py-3 border-2 border-yellow-300 text-yellow-900 rounded-xl font-medium flex items-center justify-center gap-2 hover:border-yellow-600 disabled:opacity-50"
+        >
+          <PencilLine className="w-5 h-5" /> Enter the values manually
+        </button>
+        <p className="mt-4 text-xs text-yellow-800">
+          Manual entries are marked <strong>self-reported</strong> because there is no bill to check them against.
+        </p>
+      </>
+    );
+  }
+
+  // ---------- Step 3: result ----------
+  if (step === 'result' && result) {
+    const b = result.benchmark;
+    return shell(
+      <div className="space-y-5 text-yellow-900">
+        <div className="flex items-center gap-2 text-green-700 font-semibold">
+          <CheckCircle className="w-6 h-6" /> Bill for {result.billingMonth} saved
+          <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800">
+            {result.verification === 'bill_scanned' ? 'from a scanned bill' : 'self-reported'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3 text-center">
+          <div className="p-3 rounded-xl bg-yellow-50"><div className="text-2xl font-bold">{result.netKwh}</div><div className="text-xs">net kWh</div></div>
+          <div className="p-3 rounded-xl bg-yellow-50"><div className="text-2xl font-bold">{result.co2Kg}</div><div className="text-xs">kg CO2e</div></div>
+          <div className="p-3 rounded-xl bg-yellow-50"><div className="text-2xl font-bold">{result.tokensEarned}</div><div className="text-xs">tokens earned</div></div>
+        </div>
+        <p className="text-sm">{result.tokensReason}</p>
+
+        {result.change && (
+          <div className="p-4 rounded-xl bg-yellow-50 text-sm">
+            <strong>What changed since your last bill</strong>
+            <p className="mt-1">{result.change.text}</p>
+          </div>
+        )}
+
+        {result.anomaly && (
+          <div className={`p-4 rounded-xl border text-sm ${result.anomaly.flagged ? SEVERITY_STYLE.review : SEVERITY_STYLE.info}`}>
+            <strong>{result.anomaly.flagged ? 'Unusual reading flagged' : 'Compared with your history'}</strong>
+            <p className="mt-1">{result.anomaly.message}</p>
+            {result.anomaly.caveats?.map((c) => <p key={c} className="mt-1 text-xs">{c}</p>)}
+          </div>
+        )}
+
+        {b?.available ? (
+          <div className="p-4 rounded-xl bg-yellow-50 text-sm">
+            <strong>Reference range for similar homes: {b.p10_kwh} - {b.p90_kwh} kWh (typical {b.p50_kwh})</strong>
+            <p className="mt-1">{b.explanation.text}</p>
+            <p className="mt-2 text-xs italic">{b.explanation.caveat}</p>
+          </div>
+        ) : b?.reason ? (
+          <p className="text-sm text-yellow-800">{b.reason}</p>
+        ) : null}
+
+        <button
+          onClick={() => router.push('/home')}
+          className="w-full py-3 bg-gradient-to-r from-yellow-600 to-amber-700 text-white rounded-xl font-semibold"
+        >
+          Back to dashboard
+        </button>
+      </div>
+    );
+  }
+
+  // ---------- Step 2: review & confirm ----------
+  return shell(
+    <form onSubmit={submit} className="space-y-5">
+      {errorBox}
+      {scan && (
+        <div className="p-3 rounded-xl bg-yellow-50 text-sm text-yellow-900 flex gap-2">
+          <FileText className="w-5 h-5 shrink-0" />
+          <span>
+            {scan.confidenceNote} Values marked orange were read with low confidence or more than one candidate
+            existed. Check every value against your bill; a wrong number can still be read confidently.
+          </span>
+        </div>
+      )}
+      {!scan && (
+        <div className="p-3 rounded-xl bg-yellow-50 text-sm text-yellow-900 flex gap-2">
+          <Info className="w-5 h-5 shrink-0" /> Manual entry: this bill will be recorded as self-reported.
+        </div>
+      )}
+
+      {FIELD_DEFS.map((def) => {
+        const scanField = scan?.fields?.[def.key];
+        const flagged = scan && scanField && scanField.status !== 'ok';
+        const related = check.issues.filter((i) => i.fields?.includes(def.key));
+        return (
+          <div key={def.key}>
+            <label className="block text-sm font-medium text-yellow-900 mb-1" htmlFor={def.key}>
+              {def.label}
+              {scan && <FieldBadge scanField={scanField} />}
+            </label>
+            <input
+              id={def.key}
+              type={def.type}
+              step={def.type === 'number' ? 'any' : undefined}
+              value={form[def.key]}
+              onChange={(e) => setField(def.key, e.target.value)}
+              className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none text-yellow-900 transition-colors ${
+                related.some((i) => i.severity === 'error') ? 'border-red-400'
+                  : flagged || related.some((i) => i.severity === 'review') ? 'border-orange-400' : 'border-yellow-300 focus:border-yellow-600'
+              }`}
+            />
+            {scanField?.alternatives?.length > 0 && (
+              <p className="text-xs text-orange-800 mt-1">
+                Other candidates read from the bill:{' '}
+                {scanField.alternatives.map((a) => (
+                  <button key={String(a)} type="button" className="underline mr-2" onClick={() => setField(def.key, String(a))}>
+                    {String(a)}
+                  </button>
+                ))}
+              </p>
+            )}
+            {def.help && <p className="text-xs text-yellow-700 mt-1">{def.help}</p>}
+          </div>
+        );
+      })}
+
+      <div>
+        <label className="block text-sm font-medium text-yellow-900 mb-1" htmlFor="home_type">
+          Home type
+          {scan && <FieldBadge scanField={scan.fields?.home_type} />}
+        </label>
+        <select
+          id="home_type"
+          value={form.home_type}
+          onChange={(e) => setField('home_type', e.target.value)}
+          className="w-full px-4 py-3 border-2 border-yellow-300 rounded-xl focus:outline-none focus:border-yellow-600 text-yellow-900"
+        >
+          <option value="">Select home type</option>
+          {HOME_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </div>
+
+      {/* Validation results from the server */}
+      <div className="space-y-2" aria-live="polite">
+        {check.pending && <p className="text-xs text-yellow-700">Checking values...</p>}
+        {check.duplicate && (
+          <div className={`p-3 rounded-xl border text-sm ${SEVERITY_STYLE.error}`}>
+            A bill for {form.billing_month} was already submitted. Each month can be logged once.
+          </div>
+        )}
+        {errors.map((i) => (
+          <div key={i.rule} className={`p-3 rounded-xl border text-sm flex gap-2 ${SEVERITY_STYLE.error}`}>
+            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> {i.message}
+          </div>
+        ))}
+        {reviews.map((i) => (
+          <label key={i.rule} className={`p-3 rounded-xl border text-sm flex gap-2 cursor-pointer ${SEVERITY_STYLE.review}`}>
+            <input type="checkbox" className="mt-1" checked={acknowledged.includes(i.rule)} onChange={() => toggleAck(i.rule)} />
+            <span>{i.message} <strong>I checked this against my bill and it is correct.</strong></span>
+          </label>
+        ))}
+        {infos.map((i) => (
+          <div key={i.rule} className={`p-3 rounded-xl border text-sm flex gap-2 ${SEVERITY_STYLE.info}`}>
+            <Info className="w-4 h-4 mt-0.5 shrink-0" /> {i.message}
+          </div>
+        ))}
+        {check.anomaly && !errors.length && (
+          <div className={`p-3 rounded-xl border text-sm ${check.anomaly.flagged ? SEVERITY_STYLE.review : SEVERITY_STYLE.info}`}>
+            {check.anomaly.message}
+          </div>
+        )}
+      </div>
+
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={() => { setStep('input'); setError(''); }}
+          className="px-5 py-3 border-2 border-yellow-300 text-yellow-900 rounded-xl font-medium"
+        >
+          Back
+        </button>
+        <button
+          type="submit"
+          disabled={!canSubmit}
+          className="flex-1 py-3 bg-gradient-to-r from-yellow-600 to-amber-700 text-white rounded-xl font-semibold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {busy ? 'Saving...' : 'Confirm & save bill'}
+        </button>
+      </div>
+      <p className="text-xs text-yellow-800">
+        Tokens depend on how your use compares with your own past bills (or, for your first bills, with a reference range
+        for similar homes). Nothing is saved until you confirm.
+      </p>
+    </form>
   );
 }

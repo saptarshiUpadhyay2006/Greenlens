@@ -19,28 +19,13 @@ import {
 } from 'recharts';
 import Footer from '../components/Footer.jsx';
 
-// Baseline calculations if FastAPI backend is offline
-const VEHICLE_FACTORS = {
-  'Car': 0.248,
-  'Motorcycle': 0.114,
-  'Scooter': 0.114,
-  'E-Bike': 0.077,
-  'Bicycle': 0.0,
-  'Three-Wheeler': 0.150,
-  'Other': 0.248
-};
-
-const getExpectedElectricityUnits = (homeType, carpetArea) => {
-  const multipliers = {
-    'apartment': 0.3,
-    'bungalow': 0.45,
-    'villa': 0.5,
-    'independent-house': 0.4,
-    'farmhouse': 0.48
-  };
-  const mult = multipliers[homeType?.toLowerCase()] || 0.35;
-  return carpetArea * mult;
-};
+// Mirrors of server rules used only for the two "habit" sliders, which have no public API.
+// Source of truth: Backend/src/controllers/plantation.controller.js (TOKENS_PER_PLANT) and
+// Backend/greenlens_ml/config.py (BASE_TOKENS, SOLAR_TOKENS_PER_KWH, MAX_TOKENS_PER_ACTION).
+const TOKENS_PER_PLANT = 10;
+const solarTokens = (kwh) => (kwh > 0 ? Math.min(100, 10 + Math.floor(kwh * 0.5)) : 0);
+const VEHICLE_TYPES = ['Car', 'Motorcycle', 'Scooter', 'E-Bike', 'Bicycle', 'Three-Wheeler', 'Other'];
+const ML_URL = process.env.NEXT_PUBLIC_ML_API_URL || 'http://localhost:8000';
 
 export default function PredictionPage() {
   const router = useRouter();
@@ -51,6 +36,7 @@ export default function PredictionPage() {
   // Backend connection status
   const [isApiConnected, setIsApiConnected] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [calcError, setCalcError] = useState('');
 
   // Form State
   const [electricityForm, setElectricityForm] = useState({
@@ -67,7 +53,6 @@ export default function PredictionPage() {
 
   const [customForm, setCustomForm] = useState({
     treesPlanted: 2,
-    isNativeSpecies: true,
     solarUnitsGenerated: 100
   });
 
@@ -100,7 +85,7 @@ export default function PredictionPage() {
 
   // Check backend server connection on mount
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_ML_API_URL || 'http://localhost:8000'}/`)
+    fetch(`${ML_URL}/`)
       .then(res => res.json())
       .then(() => setIsApiConnected(true))
       .catch(() => setIsApiConnected(false));
@@ -108,154 +93,77 @@ export default function PredictionPage() {
 
   // Recalculate calculations whenever any inputs or the backend status changes
   useEffect(() => {
-    calculateScores();
+    const t = setTimeout(calculateScores, 300); // wait for slider drags to settle
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [electricityForm, travelForm, customForm, isApiConnected]);
 
   const calculateScores = async () => {
+    // No local fallback: without the ML service there is nothing trustworthy to show.
+    if (!isApiConnected) return;
     setIsLoading(true);
-
-    let electResult = { userCO2: 0, benchmarkCO2: 0, tokens: 0, source: 'local' };
-    let travResult = { userCO2: 0, benchmarkCO2: 0, tokens: 0, source: 'local' };
-    let custResult = { userCO2: 0, benchmarkCO2: 0, tokens: 0, source: 'local' };
-
-    // 1. Calculate Electricity
-    if (isApiConnected) {
-      try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_ML_API_URL || 'http://localhost:8000'}/calculate-electricity`, {
+    setCalcError('');
+    let electResult = { userCO2: 0, benchmarkCO2: 0, tokens: 0, range: null };
+    let travResult = { userCO2: 0, benchmarkCO2: 0, tokens: 0 };
+    let factor = 0;
+    try {
+      const [eRes, tRes] = await Promise.all([
+        fetch(`${ML_URL}/calculate-electricity`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            homeType: electricityForm.homeType.charAt(0).toUpperCase() + electricityForm.homeType.slice(1),
+            homeType: electricityForm.homeType,
             carpetArea_sqft: parseFloat(electricityForm.carpetArea),
             monthly_unitsUsed_kwh: parseFloat(electricityForm.unitsConsumed),
             monthly_solarUsed_kwh: parseFloat(electricityForm.solarUsed)
           })
-        });
-        const data = await response.json();
-        if (data.status === 'success') {
-          // Estimate a benchmark from local formula since API only returns user footprint
-          const expectedUnits = getExpectedElectricityUnits(electricityForm.homeType, electricityForm.carpetArea);
-          electResult = {
-            userCO2: data.user_co2_footprint_kg,
-            benchmarkCO2: parseFloat((expectedUnits * 0.384).toFixed(2)),
-            tokens: data.tokens_awarded,
-            source: 'ml-api'
-          };
-        }
-      } catch (err) {
-        console.error("FastAPI Electricity request failed, using fallback:", err);
-      }
-    }
-
-    // fallback electricity calculation if API failed or was skipped
-    if (electResult.tokens === 0) {
-      const ELECTRICITY_FACTOR_KWH = 0.384;
-      const netKwh = electricityForm.unitsConsumed - electricityForm.solarUsed;
-      const actualCo2 = Math.max(0, netKwh * ELECTRICITY_FACTOR_KWH);
-      const expectedUnits = getExpectedElectricityUnits(electricityForm.homeType, electricityForm.carpetArea);
-      const expectedCo2 = expectedUnits * ELECTRICITY_FACTOR_KWH;
-
-      let tokens = 0;
-      if (actualCo2 < expectedCo2) {
-        const co2Saved = expectedCo2 - actualCo2;
-        tokens = 10 + Math.floor(co2Saved * 0.1);
-      }
-
-      electResult = {
-        userCO2: parseFloat(actualCo2.toFixed(2)),
-        benchmarkCO2: parseFloat(expectedCo2.toFixed(2)),
-        tokens: tokens,
-        source: 'local-fallback'
-      };
-    }
-
-    // 2. Calculate Travel
-    if (isApiConnected) {
-      try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_ML_API_URL || 'http://localhost:8000'}/calculate-travel`, {
+        }),
+        fetch(`${ML_URL}/calculate-travel`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            vehicle_type: travelForm.vehicleType,
-            kmCovered: parseFloat(travelForm.kmCovered)
-          })
-        });
-        const data = await response.json();
-        if (data.status === 'success') {
-          travResult = {
-            userCO2: data.user_co2_footprint_kg,
-            benchmarkCO2: 150, // Fixed benchmark in main.py
-            tokens: data.tokens_awarded,
-            source: 'ml-api'
-          };
-        }
-      } catch (err) {
-        console.error("FastAPI Travel request failed, using fallback:", err);
-      }
-    }
-
-    // fallback travel calculation if API failed or was skipped
-    if (travResult.tokens === 0) {
-      const factor = VEHICLE_FACTORS[travelForm.vehicleType] ?? 0.248;
-      const actualCo2 = travelForm.kmCovered * factor;
-      const expectedCo2 = 150; // Global monthly travel benchmark
-
-      let tokens = 0;
-      if (actualCo2 < expectedCo2) {
-        const co2Saved = expectedCo2 - actualCo2;
-        tokens = 10 + Math.floor(co2Saved * 0.1);
-      }
-
-      travResult = {
-        userCO2: parseFloat(actualCo2.toFixed(2)),
-        benchmarkCO2: expectedCo2,
-        tokens: tokens,
-        source: 'local-fallback'
+          body: JSON.stringify({ vehicle_type: travelForm.vehicleType, kmCovered: parseFloat(travelForm.kmCovered) })
+        }),
+      ]);
+      const e = await eRes.json();
+      const t = await tRes.json();
+      if (!eRes.ok || e.status !== 'success') throw new Error(e.detail?.[0]?.msg || e.detail || 'Electricity estimate failed');
+      if (!tRes.ok || t.status !== 'success') throw new Error(t.detail?.[0]?.msg || t.detail || 'Travel estimate failed');
+      factor = e.emission_factor_kg_per_kwh;
+      const bench = e.benchmark?.available ? e.benchmark : null;
+      electResult = {
+        userCO2: e.user_co2_footprint_kg,
+        benchmarkCO2: bench ? bench.expected_co2_kg_p50 : 0,
+        tokens: e.tokens_awarded,
+        range: bench,
       };
+      travResult = { userCO2: t.user_co2_footprint_kg, benchmarkCO2: t.benchmark_co2_kg, tokens: t.tokens_awarded };
+    } catch (err) {
+      setCalcError(typeof err.message === 'string' ? err.message : 'The estimate failed.');
+      setIsLoading(false);
+      return;
     }
 
-    // 3. Calculate Custom Habits (Trees & Solar Generation)
-    // - Every tree planted absorbs 22 kg CO2 per year (approx 1.83 kg per month)
-    // - Native species gets a +15 token bonus
-    // - Solar units generated saves 0.384 kg CO2 per unit
-    const monthlyTreeAbsorption = customForm.treesPlanted * 1.83;
-    const solarSavedCO2 = customForm.solarUnitsGenerated * 0.384;
-    const totalCustomCO2Saved = monthlyTreeAbsorption + solarSavedCO2;
-
-    const baseTreeTokens = customForm.treesPlanted * 50;
-    const bonusTreeTokens = customForm.isNativeSpecies ? customForm.treesPlanted * 15 : 0;
-    const solarTokens = Math.floor(customForm.solarUnitsGenerated * 0.5);
-    const customTokens = baseTreeTokens + bonusTreeTokens + solarTokens;
-
-    custResult = {
-      userCO2: 0, // Habits only save carbon, they don't produce it
-      benchmarkCO2: parseFloat(totalCustomCO2Saved.toFixed(2)), // benchmark acts as savings here
-      tokens: customTokens,
-      source: 'local'
-    };
-
-    // Calculate totals
-    const totalUserCO2 = parseFloat((electResult.userCO2 + travResult.userCO2).toFixed(2));
-    const totalBenchmarkCO2 = parseFloat((electResult.benchmarkCO2 + travResult.benchmarkCO2 + custResult.benchmarkCO2).toFixed(2));
-    const totalTokensEarned = electResult.tokens + travResult.tokens + custResult.tokens;
+    // Habits: simple, transparent arithmetic (see the constants at the top of this file)
+    const customTokens = customForm.treesPlanted * TOKENS_PER_PLANT + solarTokens(customForm.solarUnitsGenerated);
+    const solarSavedCO2 = customForm.solarUnitsGenerated * factor;
+    const custResult = { userCO2: 0, benchmarkCO2: parseFloat(solarSavedCO2.toFixed(2)), tokens: customTokens };
 
     setResults({
       electricity: electResult,
       travel: travResult,
       custom: custResult,
       totals: {
-        userCO2: totalUserCO2,
-        benchmarkCO2: totalBenchmarkCO2,
-        tokensEarned: totalTokensEarned
+        userCO2: parseFloat((electResult.userCO2 + travResult.userCO2).toFixed(2)),
+        benchmarkCO2: parseFloat((electResult.benchmarkCO2 + travResult.benchmarkCO2 + custResult.benchmarkCO2).toFixed(2)),
+        tokensEarned: electResult.tokens + travResult.tokens + custResult.tokens
       }
     });
-
     setIsLoading(false);
   };
 
   const retryApiConnection = () => {
     setIsApiConnected(null);
-    fetch(`${process.env.NEXT_PUBLIC_ML_API_URL || 'http://localhost:8000'}/`)
+    fetch(`${ML_URL}/`)
       .then(res => res.json())
       .then(() => setIsApiConnected(true))
       .catch(() => setIsApiConnected(false));
@@ -281,42 +189,36 @@ export default function PredictionPage() {
 
   const totalCO2Saved = Math.max(0, results.totals.benchmarkCO2 - results.totals.userCO2);
 
-  // Generate suggestions based on current simulations
+  // Suggestions are qualitative and tied to the inputs; none of them promises a number we have not calculated.
   const getSuggestions = () => {
     const suggestions = [];
-    if (electricityForm.unitsConsumed > 300) {
+    const range = results.electricity.range;
+    if (range && electricityForm.unitsConsumed > range.p50_kwh) {
       suggestions.push({
         icon: <Zap className="w-5 h-5 text-yellow-500" />,
-        title: "Energy Efficiency Action Required",
-        desc: "Your electricity usage exceeds expected benchmark. Consider switching off idle appliances or installing smart meters to save up to 80 kWh and earn 15+ more tokens."
+        title: "Above the typical range for similar homes",
+        desc: `Your grid use (${electricityForm.unitsConsumed} kWh) is above the reference median of ${range.p50_kwh} kWh. Your own bills over time are a better guide than this reference, so log a few bills to see your personal trend.`
       });
     }
     if (travelForm.vehicleType === 'Car' && travelForm.kmCovered > 100) {
       suggestions.push({
         icon: <Car className="w-5 h-5 text-blue-500" />,
-        title: "Ditch Single-Occupancy Drives",
-        desc: "Switching just 50% of your car travels to an E-Bike or public transit would cut carbon by approximately 30 kg CO2, resulting in an additional 12 Green Tokens."
+        title: "Car travel dominates this scenario",
+        desc: "Try lowering the distance or switching the vehicle type above to see how the estimate changes."
       });
     }
     if (electricityForm.solarUsed === 0) {
       suggestions.push({
         icon: <Sun className="w-5 h-5 text-orange-500" />,
-        title: "Harness Clean Solar Energy",
-        desc: "Integrating solar energy into your household mix significantly offsets your grid dependency and lowers your net CO2 to earn dynamic high-efficiency token rewards."
-      });
-    }
-    if (customForm.treesPlanted === 0) {
-      suggestions.push({
-        icon: <Trees className="w-5 h-5 text-green-500" />,
-        title: "Carbon Offset with Planting",
-        desc: "Planting native trees is the most direct way to sink carbon. Each tree you plant rewards you 65 tokens and absorbs carbon permanently!"
+        title: "Try adding solar",
+        desc: "Enter the solar units you use on the electricity tab to see how net grid use changes the estimate."
       });
     }
     if (suggestions.length === 0) {
       suggestions.push({
         icon: <Sparkles className="w-5 h-5 text-emerald-500" />,
-        title: "Perfect Sustainability Score!",
-        desc: "You are exceeding all benchmarks! Share your simulation parameters on the leaderboard to inspire other Green Warriors."
+        title: "Nothing flagged for this scenario",
+        desc: "Change the inputs to explore other scenarios."
       });
     }
     return suggestions;
@@ -343,7 +245,7 @@ export default function PredictionPage() {
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/70 border border-emerald-500/15 text-xs font-bold shadow-sm">
             <span className={`w-2 h-2 rounded-full ${isApiConnected === null ? 'bg-amber-400 animate-pulse' : isApiConnected ? 'bg-emerald-500' : 'bg-red-400'}`} />
             <span className="text-emerald-900/80">
-              {isApiConnected === null ? 'Checking ML Engine...' : isApiConnected ? 'ML Verification Engine Online' : 'ML Verification Engine Offline (Local Fallback)'}
+              {isApiConnected === null ? 'Checking estimator...' : isApiConnected ? 'Estimator online' : 'Estimator offline (no estimate shown)'}
             </span>
             {isApiConnected === false && (
               <button 
@@ -361,13 +263,13 @@ export default function PredictionPage() {
         <div className="text-center max-w-3xl mx-auto mb-10">
           <div className="inline-flex items-center gap-1.5 bg-emerald-100/60 border border-emerald-200/50 px-4 py-1.5 rounded-full text-xs font-black text-emerald-850 mb-3 uppercase tracking-wide">
             <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
-            AI-Powered Simulation
+            What-if Estimator
           </div>
           <h1 className="text-3xl sm:text-5xl font-black text-emerald-950 tracking-tight leading-tight">
             Green Score & <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600">Token Earnings Predictor</span>
           </h1>
           <p className="text-sm sm:text-base text-emerald-950/70 font-semibold mt-3 max-w-2xl mx-auto">
-            Simulate your energy choices and transport habits in real-time. Calculate carbon metrics and view potential tokens before signing transactions on the blockchain.
+            Try different energy and transport inputs and see the estimated emissions and tokens. Nothing here is saved: it is a what-if tool, not a submission.
           </p>
         </div>
 
@@ -492,7 +394,7 @@ export default function PredictionPage() {
                     <div>
                       <label className="block text-xs font-black uppercase text-emerald-950 tracking-wider mb-2">Primary Mode of Commute</label>
                       <div className="grid grid-cols-2 gap-2.5">
-                        {Object.keys(VEHICLE_FACTORS).map((type) => (
+                        {VEHICLE_TYPES.map((type) => (
                           <button
                             key={type}
                             type="button"
@@ -528,10 +430,6 @@ export default function PredictionPage() {
                         onChange={(e) => setTravelForm({ ...travelForm, kmCovered: parseInt(e.target.value) })}
                         className="w-full accent-emerald-500 h-1.5 bg-emerald-100 rounded-lg cursor-pointer"
                       />
-                      <div className="flex justify-between text-[10px] text-emerald-900/60 font-semibold mt-1">
-                        <span>CO2 emissions per km:</span>
-                        <span>{VEHICLE_FACTORS[travelForm.vehicleType]} kg</span>
-                      </div>
                     </div>
                   </motion.div>
                 )}
@@ -561,19 +459,6 @@ export default function PredictionPage() {
                       />
                     </div>
 
-                    <div className="flex items-center justify-between p-3.5 bg-emerald-50/50 border border-emerald-500/10 rounded-2xl">
-                      <div>
-                        <span className="block text-xs font-bold text-emerald-950">Native Bio-species Bonus</span>
-                        <span className="text-[10px] text-emerald-900/60 font-medium">Earn +15 bonus tokens per tree for local ecosystems</span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={customForm.isNativeSpecies}
-                        onChange={(e) => setCustomForm({ ...customForm, isNativeSpecies: e.target.checked })}
-                        className="w-5 h-5 accent-emerald-600 cursor-pointer"
-                      />
-                    </div>
-
                     <div>
                       <div className="flex justify-between text-xs font-black uppercase text-emerald-950 tracking-wider mb-2">
                         <span>Clean Solar Generation</span>
@@ -588,7 +473,7 @@ export default function PredictionPage() {
                         onChange={(e) => setCustomForm({ ...customForm, solarUnitsGenerated: parseInt(e.target.value) })}
                         className="w-full accent-emerald-500 h-1.5 bg-emerald-100 rounded-lg cursor-pointer"
                       />
-                      <p className="text-[10px] font-semibold text-emerald-900/60 mt-1">Saves fossil fuels and provides 0.5 tokens per kWh.</p>
+                      <p className="text-[10px] font-semibold text-emerald-900/60 mt-1">Estimated at 0.5 tokens per kWh (capped).</p>
                     </div>
                   </motion.div>
                 )}
@@ -599,7 +484,7 @@ export default function PredictionPage() {
             <div className="p-4 bg-emerald-50/80 border border-emerald-500/10 rounded-2xl text-xs text-emerald-950 flex items-start gap-2.5 shadow-inner">
               <Info className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div className="font-semibold leading-relaxed">
-                <strong>Simulated rewards</strong> are calculated using modular carbon mathematical formulas identical to contract code. Actual rewards are minted on-chain when files are verified.
+                <strong>Estimates only.</strong> Real rewards are set by the server when you save a bill, trip or plantation, and can differ because they use your own history once you have three bills.
               </div>
             </div>
 
@@ -607,6 +492,21 @@ export default function PredictionPage() {
 
           {/* Right Panel - Outputs (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
+            {isApiConnected === false && (
+              <div role="alert" className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-semibold">
+                The estimator service is not reachable, so no estimate is shown. The numbers below are placeholders, not results.
+              </div>
+            )}
+            {calcError && isApiConnected && (
+              <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold">{calcError}</div>
+            )}
+            {results.electricity.range && isApiConnected && (
+              <div className="p-4 rounded-2xl bg-white/70 border border-emerald-500/15 text-xs text-emerald-950 font-semibold leading-relaxed">
+                <strong>Electricity reference range: {results.electricity.range.p10_kwh} - {results.electricity.range.p90_kwh} kWh (typical {results.electricity.range.p50_kwh}).</strong>{' '}
+                {results.electricity.range.explanation.text}
+                <span className="block mt-1 italic">{results.electricity.range.explanation.caveat}</span>
+              </div>
+            )}
             
             {/* Scoreboard Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -622,7 +522,7 @@ export default function PredictionPage() {
                   <span className="text-4xl sm:text-5xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-emerald-100 to-teal-200 tracking-tight">
                     +{results.totals.tokensEarned}
                   </span>
-                  <span className="block text-[10px] text-emerald-300/60 font-bold mt-1 uppercase tracking-widest">Sepolia Tokens</span>
+                  <span className="block text-[10px] text-emerald-300/60 font-bold mt-1 uppercase tracking-widest">Estimate</span>
                 </div>
               </div>
 
@@ -707,7 +607,7 @@ export default function PredictionPage() {
             <div className="bg-white/70 backdrop-blur-xl border border-emerald-500/15 p-6 rounded-[2.5rem] shadow-sm">
               <h3 className="text-base font-extrabold text-emerald-950 mb-5 flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-emerald-600" />
-                Optimizations to Maximize Token Earnings
+                Things to try
               </h3>
 
               <div className="space-y-4">

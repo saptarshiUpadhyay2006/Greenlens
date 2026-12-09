@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import Footer from '../../components/Footer.jsx';
+import { apiFetch } from '../../../lib/api.js';
 
 export default function PurchaseForm() {
   const { getToken } = useAuth();
@@ -22,125 +23,56 @@ export default function PurchaseForm() {
     evModel: '',
     batteryCapacity: '',
     purchaseDate: '',
-    vehicleNumber: '',
-    
-    // Common
-    invoiceFile: null,
-    proofFile: null
+    vehicleNumber: ''
   });
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleFileChange = (e, fileType) => {
-    if (e.target.files && e.target.files[0]) {
-      setFormData({ ...formData, [fileType]: e.target.files[0] });
-    }
-  };
-
-  const calculateTokens = () => {
-    let tokens = 50; // base reward
-    let co2Saved = 100; // base co2 saved in kg
-    
-    if (purchaseType === 'solar') {
-      const cap = parseFloat(formData.panelCapacity) || 0;
-      const panels = parseInt(formData.numberOfPanels) || 0;
-      tokens = 100 + Math.floor(cap * panels * 10);
-      co2Saved = parseFloat((cap * panels * 40).toFixed(2));
-    } else if (purchaseType === 'ev') {
-      const bat = parseFloat(formData.batteryCapacity) || 0;
-      tokens = 150 + Math.floor(bat * 2);
-      co2Saved = parseFloat((bat * 15).toFixed(2));
-    }
-
-    return { tokensEarned: tokens, co2Saved };
-  };
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
 
   const validateForm = () => {
-    if (!purchaseType) {
-      alert("⚠️ Please select a purchase type");
-      return false;
-    }
-
+    if (!purchaseType) return 'Please select a purchase type.';
     if (purchaseType === 'solar') {
-      if (!formData.solarCompany || !formData.panelCapacity || 
-          !formData.numberOfPanels || !formData.installationDate) {
-        alert("⚠️ Please fill in all solar panel fields");
-        return false;
+      if (!formData.solarCompany.trim() || !formData.panelCapacity || !formData.numberOfPanels || !formData.installationDate) {
+        return 'Please fill in all solar panel fields.';
       }
     }
-
     if (purchaseType === 'ev') {
-      if (!formData.evBrand || !formData.evModel || !formData.batteryCapacity || 
-          !formData.purchaseDate || !formData.vehicleNumber) {
-        alert("⚠️ Please fill in all EV fields");
-        return false;
+      if (!formData.evBrand.trim() || !formData.evModel.trim() || !formData.batteryCapacity ||
+          !formData.purchaseDate || !formData.vehicleNumber.trim()) {
+        return 'Please fill in all EV fields.';
       }
     }
-
-    return true;
+    return '';
   };
 
   const handleSubmit = async () => {
-    // Validate form
-    if (!validateForm()) {
+    const problem = validateForm();
+    if (problem) {
+      setError(problem);
       return;
     }
-
     setIsSubmitting(true);
-    console.log('Purchase Data Submitted:', { purchaseType, ...formData });
-
-    // Calculate tokens and co2 saved
-    const { tokensEarned, co2Saved } = calculateTokens();
-
-    // Sync with Express backend
+    setError('');
     try {
-      const token = await getToken();
-      if (token) {
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'}/form/purchase`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            purchaseType,
-            details: formData
-          })
-        });
-      }
+      // Send only the fields for the chosen type; the server validates them and computes the reward itself.
+      const details = purchaseType === 'solar'
+        ? {
+            solarCompany: formData.solarCompany.trim(), panelCapacity: formData.panelCapacity,
+            numberOfPanels: formData.numberOfPanels, installationDate: formData.installationDate,
+          }
+        : {
+            evBrand: formData.evBrand.trim(), evModel: formData.evModel.trim(), batteryCapacity: formData.batteryCapacity,
+            purchaseDate: formData.purchaseDate, vehicleNumber: formData.vehicleNumber.trim(),
+          };
+      const data = await apiFetch(getToken, '/form/purchase', { method: 'POST', json: { purchaseType, details } });
+      setResult(data);
+      setSubmitted(true);
     } catch (err) {
-      console.warn("Backend server offline, falling back to localStorage sync:", err);
-    }
-
-    // Update simulated values in localStorage
-    if (typeof window !== 'undefined') {
-      const currentSimulated = parseFloat(localStorage.getItem('simulatedTokens') || '0');
-      localStorage.setItem('simulatedTokens', (currentSimulated + tokensEarned).toString());
-
-      if (purchaseType === 'solar') {
-        const currentCategory = parseFloat(localStorage.getItem('simulatedTokens_Solar') || '0');
-        localStorage.setItem('simulatedTokens_Solar', (currentCategory + tokensEarned).toString());
-      } else {
-        const currentCategory = parseFloat(localStorage.getItem('simulatedTokens_Transport') || '0');
-        localStorage.setItem('simulatedTokens_Transport', (currentCategory + tokensEarned).toString());
-      }
-
-      const currentCo2 = parseFloat(localStorage.getItem('simulatedCo2Saved') || '0');
-      localStorage.setItem('simulatedCo2Saved', (currentCo2 + co2Saved).toString());
-
-      const currentSubmissions = parseInt(localStorage.getItem('simulatedSubmissions') || '0');
-      localStorage.setItem('simulatedSubmissions', (currentSubmissions + 1).toString());
-    }
-
-    alert(`✅ Data submitted successfully!\n🌿 Est. CO2 Reduction: ${co2Saved} kg\n🪙 Green Tokens Earned: ${tokensEarned}`);
-
-    setSubmitted(true);
-    
-    setTimeout(() => {
-      setSubmitted(false);
+      setError(err.message);
+    } finally {
       setIsSubmitting(false);
-      router.push('/home');
-    }, 2000);
+    }
   };
 
   return (
@@ -347,61 +279,21 @@ export default function PurchaseForm() {
             </motion.div>
           )}
 
-          {/* Common File Uploads */}
           {purchaseType && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              transition={{ duration: 0.3 }}
-              className="space-y-4"
-            >
-              <div>
-                <label className="block text-sm font-medium text-purple-900 mb-2">
-                  Upload Invoice/Bill (Optional)
-                </label>
-                <input
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  onChange={(e) => handleFileChange(e, 'invoiceFile')}
-                  className="hidden"
-                  id="invoice-upload"
-                />
-                <label
-                  htmlFor="invoice-upload"
-                  className="w-full px-4 py-6 border-2 border-dashed border-purple-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-purple-700 transition-colors"
-                >
-                  <Upload className="w-8 h-8 text-purple-650 mb-2" />
-                  <span className="text-sm text-purple-750">
-                    {formData.invoiceFile ? formData.invoiceFile.name : 'Click to upload invoice (PDF, JPG, PNG)'}
-                  </span>
-                </label>
-              </div>
+            <div className="p-3 rounded-xl bg-purple-50 text-sm text-purple-900">
+              This claim is recorded as <strong>self-reported</strong>: no invoice or photo is collected, so it is not
+              verified. Each solar installation, and each EV registration number, can be claimed once.
+            </div>
+          )}
 
-              <div>
-                <label className="block text-sm font-medium text-purple-900 mb-2">
-                  Upload Proof Photo (Optional)
-                </label>
-                <input
-                  type="file"
-                  accept=".jpg,.jpeg,.png"
-                  onChange={(e) => handleFileChange(e, 'proofFile')}
-                  className="hidden"
-                  id="proof-upload"
-                />
-                <label
-                  htmlFor="proof-upload"
-                  className="w-full px-4 py-6 border-2 border-dashed border-purple-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-purple-700 transition-colors"
-                >
-                  <Upload className="w-8 h-8 text-purple-650 mb-2" />
-                  <span className="text-sm text-purple-750">
-                    {formData.proofFile ? formData.proofFile.name : 'Click to upload proof photo (JPG, PNG)'}
-                  </span>
-                  <span className="text-xs text-purple-650 mt-1">
-                    {purchaseType === 'solar' ? 'Photo of installed solar panels' : 'Photo of your EV'}
-                  </span>
-                </label>
-              </div>
-            </motion.div>
+          {error && (
+            <div role="alert" className="p-3 rounded-xl border border-red-300 bg-red-50 text-red-900 text-sm">{error}</div>
+          )}
+          {submitted && result && (
+            <div className="p-4 rounded-xl bg-green-50 text-green-900 text-sm space-y-2">
+              <p><strong>Saved.</strong> {result.tokensEarned} tokens earned.</p>
+              <button type="button" onClick={() => router.push('/home')} className="underline">Back to dashboard</button>
+            </div>
           )}
 
           <motion.button
@@ -419,7 +311,7 @@ export default function PurchaseForm() {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Calculating & Submitting...
+                Submitting...
               </>
             ) : submitted ? (
               <>
@@ -434,7 +326,7 @@ export default function PurchaseForm() {
 
         <div className="mt-6 p-4 bg-purple-50 rounded-xl">
           <p className="text-sm text-purple-900">
-            🎁 <strong>Token Reward:</strong> Earn Green Tokens calculated dynamically based on your eco-friendly technology purchases.
+            🎁 <strong>Token Reward:</strong> Tokens are set by the server from the capacity or battery size you report.
           </p>
         </div>
       </motion.div>

@@ -1,8 +1,72 @@
 'use client';
-import React from "react";
-import { TreeDeciduous, ArrowLeft, Leaf, ExternalLink } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { TreeDeciduous, ArrowLeft, Leaf, ExternalLink, Sparkles, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 import Footer from "../components/Footer.jsx";
+import { apiFetch } from "../../lib/api.js";
+
+const IMPACT_STYLE = {
+  high: "bg-emerald-600 text-white",
+  medium: "bg-emerald-100 text-emerald-900",
+  low: "bg-slate-100 text-slate-700",
+};
+
+/** Personalised suggestions from the gateway: written by AI when it is configured, rule-based otherwise. */
+function PersonalisedRecommendations() {
+  const { getToken } = useAuth();
+  const [state, setState] = useState({ loading: true, data: null, error: "" });
+
+  useEffect(() => {
+    let live = true;
+    apiFetch(getToken, "/ai/recommendations")
+      .then((data) => live && setState({ loading: false, data, error: "" }))
+      .catch((err) => live && setState({ loading: false, data: null, error: err.message }));
+    return () => { live = false; };
+  }, [getToken]);
+
+  if (state.loading) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-10 text-emerald-900/70 font-semibold">
+        <Loader2 className="w-5 h-5 animate-spin" /> Looking at your activity…
+      </div>
+    );
+  }
+  if (state.error) {
+    return <div role="alert" className="mb-10 p-4 rounded-2xl border border-red-300 bg-red-50 text-red-900 text-sm">Could not load your personalised suggestions: {state.error}</div>;
+  }
+  const { data } = state;
+  return (
+    <section className="mb-14" aria-label="Personalised suggestions">
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <h2 className="text-2xl font-black text-emerald-950">For you</h2>
+        <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+          <Sparkles className="w-3.5 h-3.5" /> {data.source === "ai" ? "Written by AI from your data" : "Based on your data"}
+        </span>
+      </div>
+      {data.headline && <p className="text-emerald-900/80 font-semibold mb-6">{data.headline}</p>}
+      {data.aiUnavailable && <p className="text-sm text-amber-800 mb-4">The AI writer is unavailable right now, so these come from simple rules.</p>}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {data.recommendations.map((r, i) => (
+          <article key={i} className="bg-white/70 border border-emerald-500/20 rounded-3xl p-6 shadow-sm">
+            <div className="flex items-start justify-between gap-3 mb-2">
+              <h3 className="text-lg font-bold text-emerald-950 leading-tight">{r.title}</h3>
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${IMPACT_STYLE[r.impact] || IMPACT_STYLE.medium}`}>{r.impact} impact</span>
+            </div>
+            <p className="text-sm text-emerald-900/75 mb-3">{r.why}</p>
+            <p className="text-sm font-semibold text-emerald-950 mb-3"><span className="text-emerald-700">Try: </span>{r.action}</p>
+            {r.evidence?.length > 0 && (
+              <ul className="flex flex-wrap gap-2">
+                {r.evidence.map((e, j) => <li key={j} className="text-xs px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-900/80">{e}</li>)}
+              </ul>
+            )}
+          </article>
+        ))}
+      </div>
+      <p className="mt-4 text-xs text-emerald-900/60">{data.disclaimer}</p>
+    </section>
+  );
+}
 
 const recommendations = [
   {
@@ -80,6 +144,10 @@ const RecommendationPage = () => {
             Adopt these simple daily changes to cut your carbon footprints, live more sustainably, and earn green rewards.
           </p>
         </div>
+
+        <PersonalisedRecommendations />
+
+        <h2 className="text-2xl font-black text-emerald-950 mb-2">More ways to cut your footprint</h2>
 
         {/* Recommendations Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 py-4">

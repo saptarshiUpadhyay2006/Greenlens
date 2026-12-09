@@ -1,140 +1,59 @@
 import express from "express";
 import cors from "cors";
-import cookieParser from "cookie-parser";
+import multer from "multer";
+import { allowedOrigins } from "./config/env.js";
+import { makeAuthMiddleware } from "./middlewares/auth.middleware.js";
+import { limits as makeLimits } from "./middlewares/rateLimit.middleware.js";
+import userRoutes from "./routes/user.routes.js";
+import submitRoutes from "./routes/submit.routes.js";
+import aiRoutes from "./routes/ai.routes.js";
+import { ApiError } from "./utils/apiError.js";
 
-// --- Initialize app ---
-const app = express();
+/**
+ * Builds the Express app. `verifyToken` and `rateLimits` are injectable so the whole HTTP stack
+ * can be tested without Clerk; production uses the defaults.
+ */
+export function createApp({ verifyToken, rateLimits = true } = {}) {
+  const app = express();
+  app.set("trust proxy", 1); // behind Render's proxy, so rate limits see the real client IP
 
-// --- Core Middlewares ---
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+  const origins = allowedOrigins();
+  app.use(cors({
+    origin: (origin, cb) => (!origin || origins.includes(origin) ? cb(null, true) : cb(null, false)),
     credentials: true,
-  })
-);
-app.use(express.json({ limit: "16kb" })); // limit for JSON body
-app.use(express.urlencoded({ extended: true, limit: "16kb" })); // handle form data
-app.use(express.static("public")); // assets
-app.use(cookieParser());
+  }));
+  app.use(express.json({ limit: "32kb" }));
+  app.use(express.urlencoded({ extended: true, limit: "32kb" }));
 
-// --- Import Routes ---
-import userRouter from "./routes/user.routes.js";
-import storeRouter from "./routes/store.routes.js";
-import formRouter from "./routes/submit.routes.js";
+  const deps = { auth: makeAuthMiddleware(verifyToken), limits: makeLimits(rateLimits) };
+  app.use("/api/v1/users", userRoutes(deps));
+  app.use("/api/v1/form", submitRoutes(deps));
+  app.use("/api/v1/ai", aiRoutes(deps));
 
-// --- Route Declarations ---
-app.use("/api/v1/users", userRouter);
-app.use("/api/v1/store", storeRouter);
-app.use("/api/v1/form", formRouter);
+  app.get("/", (req, res) => res.send("GreenLens backend running successfully!"));
+  app.get("/health", (req, res) => res.json({ status: "ok" }));
+  app.use((req, res, next) => next(new ApiError(404, "Route not found")));
 
-// --- Health Check Route ---
-app.get("/", (req, res) => {
-  res.send("GreenLens backend running successfully!");
-});
-
-// --- Global Error Handler ---
-app.use((err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
-  const message = err.message || "Internal Server Error";
-  return res.status(statusCode).json({
-    success: false,
-    statusCode,
-    message,
-    errors: err.errors || [],
+  // One error shape for everything: { success:false, statusCode, message, errors }
+  app.use((err, req, res, next) => {
+    let status = err.statusCode || 500;
+    let message = err.message || "Internal Server Error";
+    if (err instanceof multer.MulterError) {
+      status = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+      message = err.code === "LIMIT_FILE_SIZE" ? "The file is too large (limit 8 MB)." : "Invalid file upload.";
+    } else if (err.type === "entity.parse.failed" || err instanceof SyntaxError) {
+      status = 400; message = "Malformed JSON body.";
+    } else if (err.type === "entity.too.large") {
+      status = 413; message = "Request body is too large.";
+    } else if (err.name === "ValidationError") {
+      status = 400; message = Object.values(err.errors || {}).map((e) => e.message).join("; ") || "Invalid data.";
+    } else if (err.name === "CastError") {
+      status = 400; message = "Invalid identifier.";
+    } else if (!err.statusCode) {
+      console.error("Unhandled error:", err);
+      status = 500; message = "Internal Server Error"; // do not leak internals
+    }
+    res.status(status).json({ success: false, statusCode: status, message, errors: err.errors || [] });
   });
-});
-
-// --- Export app ---
-export { app };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// import express from "express";
-// import cors from "cors";
-// import cookieParser from "cookie-parser";
-
-// const app = express();
-
-// app.use(
-//   cors({
-//     origin: process.env.CORS_ORIGIN,
-//     credentials: true,
-//   })
-// );
-
-// app.use(express.json({ limit: "16kb" })); //json limit
-// app.use(express.urlencoded({ extended: true, limit: "16kb" }));
-// app.use(express.static("public")); //folder_name for static files
-// // app.use(cookieParser());
-
-// // //routes import
-
-// // import userRouter from "./routes/user.routes.js";
-
-// // //routes declaration
-// // app.use("/api/v1/users", userRouter);
-// // ... other imports
-// import userRouter from "./routes/user.routes.js";
-// // import vehicleRouter from "./routes/vehicle.routes.js";
-// // import plantationRouter from "./routes/plantation.routes.js";
-// import storeRouter from "./routes/store.routes.js";
-
-// // ... other middleware (cors, express.json, etc.)
-
-// // --- ROUTES DECLARATION ---
-// app.use("/api/v1/users", userRouter);
-// // app.use("/api/v1/vehicles", vehicleRouter);
-// // app.use("/api/v1/plantation", plantationRouter);
-// app.use("/api/v1/store", storeRouter); // 2. Add the new route
-
-// export { app };
+  return app;
+}

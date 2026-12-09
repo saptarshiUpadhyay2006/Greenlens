@@ -5,47 +5,23 @@ import ProductCard from "../components/ProductCard.jsx";
 import Footer from "../components/Footer.jsx";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { ArrowLeft, Coins, Wallet, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Coins, ShoppingBag } from "lucide-react";
+import { apiFetch } from "../../lib/api.js";
 
 
 const RedeemPage = () => {
   const router = useRouter();
   const { getToken } = useAuth();
-  const [balance, setBalance] = useState(0);
+  const [balance, setBalance] = useState(null); // null = not loaded
+  const [balanceError, setBalanceError] = useState('');
 
-  // Load token balance from Express backend or localStorage
   useEffect(() => {
-    const fetchBalance = async () => {
-      try {
-        const token = await getToken();
-        if (token) {
-          const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'}/users/dashboard`, {
-            headers: {
-              'Authorization': `Bearer ${token}`
-            }
-          });
-          const resData = await response.json();
-          if (resData.success && resData.data) {
-            const bal = resData.data.totalGreenTokens;
-            setBalance(bal);
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('simulatedTokens', bal.toString());
-            }
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn("Backend offline or error fetching balance, falling back to local:", err);
-      }
-
-      if (typeof window !== "undefined") {
-        const simTokens = parseFloat(localStorage.getItem('simulatedTokens') || '0');
-        setBalance(simTokens);
-      }
-    };
-
-    fetchBalance();
-  }, []);
+    let alive = true;
+    apiFetch(getToken, '/users/dashboard')
+      .then((d) => { if (alive) setBalance(d.totalGreenTokens ?? 0); })
+      .catch((err) => { if (alive) setBalanceError(err.message); });
+    return () => { alive = false; };
+  }, [getToken]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 sm:px-6 lg:px-8 font-sans flex flex-col justify-between">
@@ -67,12 +43,12 @@ const RedeemPage = () => {
             <div className="flex items-center gap-3">
               <div className="flex flex-col text-left">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ecosystem Balance</span>
-                <span className="text-xs font-semibold text-emerald-950">ML Calculated Tokens</span>
+                <span className="text-xs font-semibold text-emerald-950">Green Tokens</span>
               </div>
               <div className="h-8 w-px bg-slate-200" />
               <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-100/60 px-3 py-1.5 rounded-xl">
                 <Coins className="w-4 h-4 text-emerald-600 animate-pulse" />
-                <span className="text-sm font-black text-emerald-950">{balance.toLocaleString(undefined, { maximumFractionDigits: 2 })} GT</span>
+                <span className="text-sm font-black text-emerald-950">{balance === null ? (balanceError ? "unavailable" : "…") : `${balance.toLocaleString(undefined, { maximumFractionDigits: 2 })} GT`}</span>
               </div>
             </div>
           </div>
@@ -88,7 +64,7 @@ const RedeemPage = () => {
             Shop Sustainably, <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600">Support Our Planet</span>
           </h1>
           <p className="text-base text-emerald-900/70 font-semibold leading-relaxed">
-            Redeem your hard-earned Green Tokens (GT) for eco-friendly products and certified merchandise from verified conservation NGOs.
+            Redeem your hard-earned Green Tokens (GT) for eco-friendly products.
           </p>
         </div>
 

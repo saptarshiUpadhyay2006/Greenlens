@@ -1,8 +1,8 @@
 'use client';
 
-import { useUser, UserButton, useClerk, useAuth } from '@clerk/nextjs';
+import { useUser, UserButton, useClerk } from '@clerk/nextjs';
 import { Mail, Phone, Coins, Edit, TrendingUp, Award, Zap, Sun, Car, Trees, ShoppingCart, Leaf, ChevronRight, Activity, Sparkles } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useDashboard } from '../../lib/useDashboard.js';
 import GraphComponent from '../components/GraphComponent';
 import Footer from './Footer';
 import Link from 'next/link';
@@ -13,100 +13,12 @@ export default function UserProfile() {
   const router = useRouter();
   const { isLoaded, isSignedIn, user } = useUser();
   const { openUserProfile } = useClerk();
-  const { getToken } = useAuth();
+  const { data: dashboard, loading: dashLoading, error: dashError, reload } = useDashboard();
 
-  // Token states
-  const [greenTokens, setGreenTokens] = useState(0);
-  const [submissionsCount, setSubmissionsCount] = useState(12);
-  const [co2SavedCount, setCo2SavedCount] = useState(847);
-  const [treesPlantedCount, setTreesPlantedCount] = useState(23);
-
-  const loadSimulatedTokens = () => {
-    if (typeof window !== 'undefined') {
-      const simTokens = parseFloat(localStorage.getItem('simulatedTokens') || '0');
-      setGreenTokens(simTokens);
-
-      const simSubmissions = parseInt(localStorage.getItem('simulatedSubmissions') || '0');
-      setSubmissionsCount(12 + simSubmissions);
-
-      const simCo2 = parseFloat(localStorage.getItem('simulatedCo2Saved') || '0');
-      setCo2SavedCount(847 + Math.round(simCo2));
-
-      const simTrees = parseInt(localStorage.getItem('simulatedTreesPlanted') || '0');
-      setTreesPlantedCount(23 + simTrees);
-    }
-  };
-
-  useEffect(() => {
-    const syncAndFetchDashboard = async () => {
-      try {
-        if (!isSignedIn || !user) return;
-        const token = await getToken();
-        if (!token) return;
-
-        // 1. Sync User with MongoDB
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'}/users/sync`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            email: user.primaryEmailAddress?.emailAddress,
-            fullName: user.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
-            avatarUrl: user.imageUrl
-          })
-        });
-
-        // 2. Fetch Dashboard stats from MongoDB
-        const dashResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'}/users/dashboard`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-
-        const dashResult = await dashResponse.json();
-        if (dashResult.success && dashResult.data) {
-          const { totalGreenTokens, currentCarbonFootprint, monthlyStats, tokenSources } = dashResult.data;
-          
-          setGreenTokens(totalGreenTokens);
-          
-          // Read local simulated logs as well to merge
-          const simSubmissions = parseInt(localStorage.getItem('simulatedSubmissions') || '0');
-          setSubmissionsCount(12 + simSubmissions);
-
-          const simCo2 = parseFloat(localStorage.getItem('simulatedCo2Saved') || '0');
-          setCo2SavedCount(847 + Math.round(simCo2) + Math.round(currentCarbonFootprint));
-
-          const simTrees = parseInt(localStorage.getItem('simulatedTreesPlanted') || '0');
-          setTreesPlantedCount(23 + simTrees + (tokenSources?.fromPlanting || 0));
-
-          // Store spendable balance in localStorage for offline store page syncing
-          localStorage.setItem('simulatedTokens', totalGreenTokens.toString());
-          return;
-        }
-      } catch (error) {
-        console.warn("Backend connection offline, using simulated localStorage data:", error);
-      }
-
-      // Fallback if Express backend is offline
-      loadSimulatedTokens();
-    };
-
-    if (isLoaded && isSignedIn) {
-      syncAndFetchDashboard();
-    }
-
-    const handleStorageChange = (e) => {
-      if (['simulatedTokens', 'simulatedSubmissions', 'simulatedCo2Saved', 'simulatedTreesPlanted'].includes(e.key)) {
-        loadSimulatedTokens();
-      }
-    };
-    window.addEventListener('storage', handleStorageChange);
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-    };
-  }, [isLoaded, isSignedIn, user]);
+  // Everything shown below comes from the stored dashboard; while it loads or fails we show that, not guesses.
+  const totals = dashboard?.totals;
+  const greenTokens = dashboard?.totalGreenTokens ?? 0;
+  const stat = (v, fmt = (x) => x.toLocaleString()) => (dashLoading ? '…' : totals ? fmt(v) : '–');
 
   // Loading state
   if (!isLoaded) {
@@ -146,7 +58,7 @@ export default function UserProfile() {
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-950 flex items-center gap-2">
               Welcome back, {user.firstName}! 🌿
             </h1>
-            <p className="text-emerald-800/80 mt-1.5 font-semibold text-sm sm:text-base">Track your carbon footprint, earn verified Green Tokens & restore the planet.</p>
+            <p className="text-emerald-800/80 mt-1.5 font-semibold text-sm sm:text-base">Track your carbon footprint and earn Green Tokens for the activity you log.</p>
           </div>
           <div className="flex items-center gap-3 bg-white/95 p-2 px-3.5 rounded-2xl border border-emerald-500/10 shadow-[0_4px_15px_rgba(0,0,0,0.02)] self-end sm:self-auto hover:border-emerald-500/20 transition-all duration-300">
             <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider hidden sm:inline">Portal Access</span>
@@ -179,7 +91,7 @@ export default function UserProfile() {
 
                 <h2 className="text-xl font-black text-gray-900 text-center flex items-center gap-1.5 leading-tight">
                   {user.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'User'}
-                  <span className="w-5 h-5 bg-emerald-100/80 border border-emerald-200/50 rounded-full flex items-center justify-center text-[9px] text-emerald-700 font-extrabold shadow-sm" title="Verified Green Warrior">✓</span>
+                  <span className="w-5 h-5 bg-emerald-100/80 border border-emerald-200/50 rounded-full flex items-center justify-center text-[9px] text-emerald-700 font-extrabold shadow-sm" title="Signed in">✓</span>
                 </h2>
 
                 {user.username && (
@@ -213,14 +125,14 @@ export default function UserProfile() {
                 {/* Eco Badge Panel */}
                 <div className="w-full p-4.5 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 rounded-2xl shadow-inner relative overflow-hidden">
                   <div className="absolute top-[-30px] right-[-30px] w-20 h-20 bg-emerald-500/10 rounded-full blur-lg" />
-                  <p className="text-[9px] uppercase font-black text-emerald-800 tracking-widest mb-2">Warrior Ecosystem Tier</p>
+                  <p className="text-[9px] uppercase font-black text-emerald-800 tracking-widest mb-2">Account</p>
                   <div className="flex items-center gap-2.5">
                     <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0">
                       <Award className="w-5 h-5 text-emerald-700" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-emerald-950 leading-tight">Green Warrior 🌿</p>
-                      <p className="text-[10px] text-emerald-700/80 font-semibold mt-0.5">Ecosystem Restorer Tier</p>
+                      <p className="text-sm font-bold text-emerald-950 leading-tight">GreenLens member</p>
+                      <p className="text-[10px] text-emerald-700/80 font-semibold mt-0.5">Your numbers come from your saved activity</p>
                     </div>
                   </div>
                 </div>
@@ -250,11 +162,17 @@ export default function UserProfile() {
               <div className="relative z-10 mb-2">
                 <div className="mb-4">
                   <div className="text-5xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-emerald-100 to-teal-200 tracking-tight drop-shadow-sm">
-                    {greenTokens.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                    {dashLoading ? '…' : dashboard ? greenTokens.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '–'}
                   </div>
                   <p className="text-xs text-emerald-300/80 font-bold tracking-wide mt-2">
-                    Verified Green Tokens (ML Calculated)
+                    Green Tokens balance (from your saved activity)
                   </p>
+                  {dashError && (
+                    <p role="alert" className="text-xs text-red-300 mt-2">
+                      Could not load your balance: {dashError}{' '}
+                      <button onClick={reload} className="underline cursor-pointer">Retry</button>
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -262,7 +180,7 @@ export default function UserProfile() {
                 <Link href='/prediction'>
                   <button className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-extrabold transition-all duration-300 flex items-center justify-center gap-2 shadow-md hover:shadow-emerald-550/25 transform hover:-translate-y-0.5 active:scale-95 text-sm cursor-pointer m-2">
                     <Sparkles className="w-4 h-4" />
-                    Simulate Token Earnings
+                    Estimate Token Earnings
                   </button>
                 </Link>
                 <Link href='/store'>
@@ -274,7 +192,7 @@ export default function UserProfile() {
                 <Link href='/submit'>
                   <button className="w-full py-3 bg-white text-emerald-950 hover:bg-emerald-50 rounded-xl font-extrabold transition-all duration-300 flex items-center justify-center gap-2 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:scale-95 text-sm cursor-pointer m-2">
                     <TrendingUp className="w-4 h-4 text-emerald-800" />
-                    Mint More Tokens
+                    Log Activity
                   </button>
                 </Link>
               </div>
@@ -291,14 +209,14 @@ export default function UserProfile() {
                     <TrendingUp className="w-6 h-6 text-emerald-600" />
                     Earn Tokens
                   </h3>
-                  <p className="text-gray-600 text-sm font-semibold mt-1">Submit your eco-friendly logs to verify activities and earn tokens</p>
+                  <p className="text-gray-600 text-sm font-semibold mt-1">Log your activity to earn tokens</p>
                 </div>
                 <button
                   onClick={() => router.push('/prediction')}
                   className="px-4 py-2.5 bg-emerald-600/10 hover:bg-emerald-600 border border-emerald-600/20 hover:border-emerald-600 text-emerald-800 hover:text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-all duration-300 shadow-sm cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  Try Token Simulator
+                  Try the Estimator
                 </button>
               </div>
 
@@ -313,7 +231,7 @@ export default function UserProfile() {
                     <div className="text-left">
                       <div className="flex items-center gap-2">
                         <h4 className="font-bold text-gray-800 text-base">Electricity Bill</h4>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-yellow-700 bg-yellow-100/60 px-1.5 py-0.5 rounded-md border border-yellow-200/50">ML Model</span>
+                        <span className="text-[9px] font-black uppercase tracking-wider text-yellow-700 bg-yellow-100/60 px-1.5 py-0.5 rounded-md border border-yellow-200/50">Bill scan</span>
                       </div>
                       <p className="text-xs text-gray-500 mt-1 font-medium">Energy conservation logs</p>
                     </div>
@@ -331,7 +249,7 @@ export default function UserProfile() {
                     <div className="text-left">
                       <div className="flex items-center gap-2">
                         <h4 className="font-bold text-gray-800 text-base">Solar Power</h4>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-orange-700 bg-orange-100/60 px-1.5 py-0.5 rounded-md border border-orange-200/50">Doc AI</span>
+                        <span className="text-[9px] font-black uppercase tracking-wider text-orange-700 bg-orange-100/60 px-1.5 py-0.5 rounded-md border border-orange-200/50">Proof upload</span>
                       </div>
                       <p className="text-xs text-gray-500 mt-1 font-medium">Renewable energy tracking</p>
                     </div>
@@ -367,7 +285,7 @@ export default function UserProfile() {
                     <div className="text-left">
                       <div className="flex items-center gap-2">
                         <h4 className="font-bold text-gray-800 text-base">Tree Plantation</h4>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-green-700 bg-green-100/60 px-1.5 py-0.5 rounded-md border border-green-200/50">2x Rewards</span>
+                        <span className="text-[9px] font-black uppercase tracking-wider text-green-700 bg-green-100/60 px-1.5 py-0.5 rounded-md border border-green-200/50">Photo proof</span>
                       </div>
                       <p className="text-xs text-gray-500 mt-1 font-medium">Grow the planet logs</p>
                     </div>
@@ -385,7 +303,7 @@ export default function UserProfile() {
                     <div className="text-left">
                       <div className="flex items-center gap-2">
                         <h4 className="font-bold text-gray-800 text-base">Eco Purchase</h4>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-purple-700 bg-purple-100/60 px-1.5 py-0.5 rounded-md border border-purple-200/50">ML Model</span>
+                        <span className="text-[9px] font-black uppercase tracking-wider text-purple-700 bg-purple-100/60 px-1.5 py-0.5 rounded-md border border-purple-200/50">Self-reported</span>
                       </div>
                       <p className="text-xs text-gray-500 mt-1 font-medium">Solar panels, EV, & green purchases</p>
                     </div>
@@ -409,21 +327,21 @@ export default function UserProfile() {
                   <div className="w-10 h-10 bg-emerald-100/80 rounded-full flex items-center justify-center mb-3 shadow-sm">
                     <Award className="w-5 h-5 text-emerald-700" />
                   </div>
-                  <p className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-700 to-teal-850">{submissionsCount}</p>
+                  <p className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-700 to-teal-850">{stat(totals?.submissions)}</p>
                   <p className="text-[10px] font-extrabold text-green-700 mt-1 uppercase tracking-wider">Submissions</p>
                 </div>
                 <div className="flex flex-col items-center text-center p-5 bg-gradient-to-br from-green-50/50 to-emerald-50/10 hover:from-green-50 hover:to-emerald-50 border border-green-100/60 rounded-2xl transition-all duration-300 transform hover:-translate-y-1 hover:shadow-md cursor-default">
                   <div className="w-10 h-10 bg-green-100/80 rounded-full flex items-center justify-center mb-3 shadow-sm">
                     <Leaf className="w-5 h-5 text-green-700" />
                   </div>
-                  <p className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-green-700 to-emerald-850">{co2SavedCount.toLocaleString()} kg</p>
+                  <p className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-green-700 to-emerald-850">{stat(totals?.co2SavedKg, (x) => `${x.toLocaleString()} kg`)}</p>
                   <p className="text-[10px] font-extrabold text-green-700 mt-1 uppercase tracking-wider">CO₂ Saved</p>
                 </div>
                 <div className="flex flex-col items-center text-center p-5 bg-gradient-to-br from-teal-50/50 to-lime-50/10 hover:from-teal-50 hover:to-lime-50 border border-teal-100/60 rounded-2xl transition-all duration-300 transform hover:-translate-y-1 hover:shadow-md cursor-default">
                   <div className="w-10 h-10 bg-teal-100/80 rounded-full flex items-center justify-center mb-3 shadow-sm">
                     <Trees className="w-5 h-5 text-teal-700" />
                   </div>
-                  <p className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-teal-700 to-lime-850">{treesPlantedCount}</p>
+                  <p className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-teal-700 to-lime-850">{stat(totals?.treesPlanted)}</p>
                   <p className="text-[10px] font-extrabold text-green-700 mt-1 uppercase tracking-wider">Trees Planted</p>
                 </div>
               </div>
@@ -434,7 +352,7 @@ export default function UserProfile() {
 
       {/* Analytics Charts Section */}
       <div className="relative z-10 w-full">
-        <GraphComponent />
+        <GraphComponent data={dashboard} loading={dashLoading} error={dashError} />
       </div>
 
       {/* Common Footer */}

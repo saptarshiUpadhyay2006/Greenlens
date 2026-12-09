@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import Footer from '../../components/Footer.jsx';
+import { apiFetch } from '../../../lib/api.js';
 
 export default function SolarForm() {
   const { getToken } = useAuth();
@@ -12,12 +13,12 @@ export default function SolarForm() {
   const [formData, setFormData] = useState({
     company: '',
     unitsGenerated: '',
-    homeType: '',
-    carpetArea: '',
     billFile: null
   });
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
@@ -25,81 +26,31 @@ export default function SolarForm() {
     }
   };
 
-  const calculateTokens = () => {
-    const units = parseFloat(formData.unitsGenerated) || 0;
-    const tokens = 10 + Math.floor(units * 0.5);
-    const co2Saved = parseFloat((units * 0.384).toFixed(2));
-    return { tokensEarned: tokens, co2Saved };
-  };
-
   const handleSubmit = async () => {
-    // Validate form
-    if (!formData.company || !formData.unitsGenerated || !formData.homeType || 
-        !formData.carpetArea) {
-      alert("⚠️ Please fill in all required fields");
+    if (!formData.company.trim() || !formData.unitsGenerated) {
+      setError('Please fill in the solar company and the units generated.');
+      return;
+    }
+    if (!formData.billFile) {
+      setError('Please attach your solar generation bill or report. It is required as proof.');
       return;
     }
 
     setIsSubmitting(true);
-    console.log('Solar Power Data Submitted:', formData);
-
-    // Calculate tokens and co2 saved
-    const { tokensEarned, co2Saved } = calculateTokens();
-
-    // Sync with Express backend
+    setError('');
     try {
-      const token = await getToken();
-      if (token) {
-        const bodyFormData = new FormData();
-        bodyFormData.append("solarCompany", formData.company);
-        bodyFormData.append("unitsGenerated", formData.unitsGenerated);
-        bodyFormData.append("homeType", formData.homeType);
-        bodyFormData.append("carpetArea", formData.carpetArea);
-        
-        if (formData.billFile) {
-          bodyFormData.append("solarBillProof", formData.billFile);
-        } else {
-          // Fallback dummy file to satisfy backend required file check
-          const blob = new Blob(["mock bill content"], { type: "text/plain" });
-          bodyFormData.append("solarBillProof", blob, "mock-bill.txt");
-        }
-
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'}/form/solar`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          },
-          body: bodyFormData
-        });
-      }
+      const body = new FormData();
+      body.append('solarCompany', formData.company.trim());
+      body.append('unitsGenerated', formData.unitsGenerated);
+      body.append('solarBillProof', formData.billFile);
+      const data = await apiFetch(getToken, '/form/solar', { method: 'POST', formData: body });
+      setResult(data);
+      setSubmitted(true);
     } catch (err) {
-      console.warn("Backend server offline, falling back to localStorage sync:", err);
-    }
-
-    // Update simulated values in localStorage
-    if (typeof window !== 'undefined') {
-      const currentSimulated = parseFloat(localStorage.getItem('simulatedTokens') || '0');
-      localStorage.setItem('simulatedTokens', (currentSimulated + tokensEarned).toString());
-
-      const currentCategory = parseFloat(localStorage.getItem('simulatedTokens_Solar') || '0');
-      localStorage.setItem('simulatedTokens_Solar', (currentCategory + tokensEarned).toString());
-
-      const currentCo2 = parseFloat(localStorage.getItem('simulatedCo2Saved') || '0');
-      localStorage.setItem('simulatedCo2Saved', (currentCo2 + co2Saved).toString());
-
-      const currentSubmissions = parseInt(localStorage.getItem('simulatedSubmissions') || '0');
-      localStorage.setItem('simulatedSubmissions', (currentSubmissions + 1).toString());
-    }
-
-    alert(`✅ Data submitted successfully!\n🌿 Carbon Saved: ${co2Saved} kg CO2\n🪙 Green Tokens Earned: ${tokensEarned}`);
-
-    setSubmitted(true);
-    
-    setTimeout(() => {
-      setSubmitted(false);
+      setError(err.message);
+    } finally {
       setIsSubmitting(false);
-      router.push('/home');
-    }, 2000);
+    }
   };
 
   return (
@@ -154,41 +105,7 @@ export default function SolarForm() {
 
           <div>
             <label className="block text-sm font-medium text-amber-900 mb-2">
-              Home Type *
-            </label>
-            <select
-              required
-              value={formData.homeType}
-              onChange={(e) => setFormData({ ...formData, homeType: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-amber-300 rounded-xl focus:outline-none focus:border-amber-700 transition-colors"
-            >
-              <option value="">Select home type</option>
-              <option value="apartment">Apartment</option>
-              <option value="bungalow">Bungalow</option>
-              <option value="villa">Villa</option>
-              <option value="independent-house">Independent House</option>
-              <option value="farmhouse">Farmhouse</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-amber-900 mb-2">
-              Carpet Area (sq ft) *
-            </label>
-            <input
-              type="number"
-              required
-              min="0"
-              value={formData.carpetArea}
-              onChange={(e) => setFormData({ ...formData, carpetArea: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-amber-300 rounded-xl focus:outline-none focus:border-amber-700 transition-colors"
-              placeholder="e.g., 1200"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-amber-900 mb-2">
-              Upload Solar Generation Bill/Report (Optional)
+              Upload Solar Generation Bill/Report *
             </label>
             <div className="relative">
               <input
@@ -207,9 +124,21 @@ export default function SolarForm() {
                   {formData.billFile ? formData.billFile.name : 'Click to upload document (PDF, JPG, PNG)'}
                 </span>
               </label>
+              <p className="text-xs text-amber-700 mt-2">
+                Uploads may be checked automatically. The generated kWh on the document should match what you enter above.
+              </p>
             </div>
           </div>
 
+          {error && (
+            <div role="alert" className="p-3 rounded-xl border border-red-300 bg-red-50 text-red-900 text-sm">{error}</div>
+          )}
+          {submitted && result && (
+            <div className="p-4 rounded-xl bg-green-50 text-green-900 text-sm space-y-2">
+              <p><strong>Saved.</strong> {result.co2AvoidedKg} kg CO2 avoided, {result.tokensEarned} tokens earned.</p>
+              <button type="button" onClick={() => router.push('/home')} className="underline">Back to dashboard</button>
+            </div>
+          )}
           <motion.button
             type="button"
             onClick={handleSubmit}
@@ -221,7 +150,7 @@ export default function SolarForm() {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Calculating & Submitting...
+                Submitting...
               </>
             ) : submitted ? (
               <>

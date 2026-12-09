@@ -1,26 +1,26 @@
 import { Clerk } from "@clerk/clerk-sdk-node";
 import { ApiError } from "../utils/apiError.js";
 
-const clerk = Clerk({ secretKey: process.env.CLERK_SECRET_KEY });
+let clerk;
+/** Default verifier: validates a Clerk session JWT. Built lazily so importing this file needs no env. */
+export const clerkVerify = async (token) => {
+  clerk ||= Clerk({ secretKey: process.env.CLERK_SECRET_KEY });
+  return clerk.verifyToken(token);
+};
 
-//Clerk authentication middleware
-export const authMiddleware = async (req, res, next) => {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return next(new ApiError(401, "Unauthorized: No token provided"));
-  }
-
-  const token = authHeader.split(" ")[1];
-
+/** The verifier is injectable so tests can exercise the full HTTP stack without Clerk. */
+export const makeAuthMiddleware = (verify = clerkVerify) => async (req, res, next) => {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith("Bearer ")) return next(new ApiError(401, "Unauthorized: No token provided"));
   try {
-    const decoded = await clerk.verifyToken(token);
-
-    req.auth = { userId: decoded.sub };
-
+    const claims = await verify(header.slice(7));
+    if (!claims?.sub) throw new Error("token has no subject");
+    req.auth = { userId: claims.sub };
     next();
   } catch (error) {
-    console.error("Clerk auth error:", error);
-    return next(new ApiError(401, "Unauthorized: Invalid token"));
+    console.error("Auth error:", error.message);
+    next(new ApiError(401, "Unauthorized: Invalid token"));
   }
 };
+
+export const authMiddleware = makeAuthMiddleware();

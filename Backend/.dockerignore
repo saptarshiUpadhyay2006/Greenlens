@@ -1,0 +1,14 @@
+node_modules
+src
+public
+abi
+server.js
+rewardUser.js
+package*.json
+openai.yaml
+tests
+training
+.env*
+*.log
+__pycache__
+*.pyc

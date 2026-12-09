@@ -1,0 +1,128 @@
+{
+  "synthetic": true,
+  "bills_per_form": 40,
+  "results": {
+    "pdf_text": {
+      "fields": 300,
+      "field_accuracy": 1.0,
+      "missing_rate": 0.0,
+      "silent_error_rate": 0.0,
+      "wrong_values_flagged_share": null,
+      "right_values_flagged_share": 0.0,
+      "documents": 40,
+      "documents_all_fields_correct": 1.0,
+      "mean_score_correct": null,
+      "mean_score_wrong": null
+    },
+    "scanned_pdf": {
+      "fields": 300,
+      "field_accuracy": 1.0,
+      "missing_rate": 0.0,
+      "silent_error_rate": 0.0,
+      "wrong_values_flagged_share": null,
+      "right_values_flagged_share": 0.01,
+      "documents": 40,
+      "documents_all_fields_correct": 1.0,
+      "mean_score_correct": 0.9522333333333334,
+      "mean_score_wrong": null
+    },
+    "png_clean": {
+      "fields": 300,
+      "field_accuracy": 1.0,
+      "missing_rate": 0.0,
+      "silent_error_rate": 0.0,
+      "wrong_values_flagged_share": null,
+      "right_values_flagged_share": 0.0033333333333333335,
+      "documents": 40,
+      "documents_all_fields_correct": 1.0,
+      "mean_score_correct": 0.9525333333333333,
+      "mean_score_wrong": null
+    },
+    "png_blur": {
+      "fields": 300,
+      "field_accuracy": 0.9966666666666667,
+      "missing_rate": 0.0,
+      "silent_error_rate": 0.0,
+      "wrong_values_flagged_share": 1.0,
+      "right_values_flagged_share": 0.0,
+      "documents": 40,
+      "documents_all_fields_correct": 0.975,
+      "mean_score_correct": 0.954180602006689,
+      "mean_score_wrong": 0.74
+    },
+    "png_rotate": {
+      "fields": 300,
+      "field_accuracy": 0.9566666666666667,
+      "missing_rate": 0.04,
+      "silent_error_rate": 0.0033333333333333335,
+      "wrong_values_flagged_share": 0.9230769230769231,
+      "right_values_flagged_share": 0.024390243902439025,
+      "documents": 40,
+      "documents_all_fields_correct": 0.875,
+      "mean_score_correct": 0.9487108013937281,
+      "mean_score_wrong": 0.81
+    },
+    "png_lowres": {
+      "fields": 300,
+      "field_accuracy": 1.0,
+      "missing_rate": 0.0,
+      "silent_error_rate": 0.0,
+      "wrong_values_flagged_share": null,
+      "right_values_flagged_share": 0.0033333333333333335,
+      "documents": 40,
+      "documents_all_fields_correct": 1.0,
+      "mean_score_correct": 0.9517666666666665,
+      "mean_score_wrong": null
+    },
+    "png_noise": {
+      "fields": 300,
+      "field_accuracy": 0.04666666666666667,
+      "missing_rate": 0.9,
+      "silent_error_rate": 0.006666666666666667,
+      "wrong_values_flagged_share": 0.993006993006993,
+      "right_values_flagged_share": 0.7142857142857143,
+      "documents": 40,
+      "documents_all_fields_correct": 0.0,
+      "mean_score_correct": 0.44357142857142856,
+      "mean_score_wrong": 0.340625
+    },
+    "jpeg_q40": {
+      "fields": 300,
+      "field_accuracy": 1.0,
+      "missing_rate": 0.0,
+      "silent_error_rate": 0.0,
+      "wrong_values_flagged_share": null,
+      "right_values_flagged_share": 0.01,
+      "documents": 40,
+      "documents_all_fields_correct": 1.0,
+      "mean_score_correct": 0.9505333333333332,
+      "mean_score_wrong": null
+    },
+    "_threshold_sweep": {
+      "0.5": {
+        "silent_errors": 0.0022002200220022,
+        "right_flagged": 0.011666666666666667
+      },
+      "0.6": {
+        "silent_errors": 0.0016501650165016502,
+        "right_flagged": 0.011666666666666667
+      },
+      "0.7": {
+        "silent_errors": 0.0016501650165016502,
+        "right_flagged": 0.012222222222222223
+      },
+      "0.8": {
+        "silent_errors": 0.0016501650165016502,
+        "right_flagged": 0.013888888888888888
+      },
+      "0.9": {
+        "silent_errors": 0.0011001100110011,
+        "right_flagged": 0.022222222222222223
+      },
+      "0.95": {
+        "silent_errors": 0.0,
+        "right_flagged": 0.14888888888888888
+      }
+    }
+  }
+}
