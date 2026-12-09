@@ -76,28 +76,28 @@ export default function PurchaseForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-purple-50 to-indigo-200 py-12 px-4 text-purple-700 flex flex-col justify-between">
+    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 text-emerald-700 flex flex-col justify-between">
       <div className="flex-grow mb-12">
         <motion.div
-          className="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8"
+          className="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-900/5 p-6 sm:p-8"
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-            <ShoppingCart className="w-6 h-6 text-purple-700" />
+          <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
+            <ShoppingCart className="w-6 h-6 text-emerald-700" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-purple-900">Eco Purchase</h1>
-            <p className="text-purple-700">Earn tokens for sustainable purchases</p>
+            <h1 className="text-3xl font-bold text-emerald-900">Eco Purchase</h1>
+            <p className="text-emerald-700">Earn tokens for sustainable purchases</p>
           </div>
         </div>
 
         <div className="space-y-6">
           {/* Purchase Type Selection */}
           <div>
-            <label className="block text-sm font-medium text-purple-900 mb-3">
+            <label className="block text-sm font-medium text-emerald-900 mb-3">
               Purchase Type *
             </label>
             <div className="grid grid-cols-2 gap-4">
@@ -106,8 +106,8 @@ export default function PurchaseForm() {
                 onClick={() => setPurchaseType('solar')}
                 className={`py-4 rounded-xl font-medium transition-all cursor-pointer ${
                   purchaseType === 'solar'
-                    ? 'bg-purple-700 text-white shadow-lg'
-                    : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+                    ? 'bg-emerald-700 text-white shadow-lg'
+                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
                 }`}
               >
                 ☀️ Solar Panel
@@ -117,8 +117,8 @@ export default function PurchaseForm() {
                 onClick={() => setPurchaseType('ev')}
                 className={`py-4 rounded-xl font-medium transition-all cursor-pointer ${
                   purchaseType === 'ev'
-                    ? 'bg-purple-700 text-white shadow-lg'
-                    : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+                    ? 'bg-emerald-700 text-white shadow-lg'
+                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
                 }`}
               >
                 🚗 Electric Vehicle
@@ -135,62 +135,62 @@ export default function PurchaseForm() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-sm font-medium text-purple-900 mb-2">
+                <label htmlFor="purchaseform-1" className="block text-sm font-medium text-emerald-900 mb-2">
                   Solar Company/Brand *
                 </label>
-                <input
+                <input id="purchaseform-1"
                   type="text"
                   required
                   value={formData.solarCompany}
                   onChange={(e) => setFormData({ ...formData, solarCompany: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-700 transition-colors"
+                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
                   placeholder="e.g., Tata Solar, Adani Solar"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-purple-900 mb-2">
+                  <label htmlFor="purchaseform-2" className="block text-sm font-medium text-emerald-900 mb-2">
                     Panel Capacity (kW) *
                   </label>
-                  <input
+                  <input id="purchaseform-2"
                     type="number"
                     required
                     min="0"
                     step="0.1"
                     value={formData.panelCapacity}
                     onChange={(e) => setFormData({ ...formData, panelCapacity: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-700 transition-colors"
+                    className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
                     placeholder="e.g., 5.5"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-purple-900 mb-2">
+                  <label htmlFor="purchaseform-3" className="block text-sm font-medium text-emerald-900 mb-2">
                     Number of Panels *
                   </label>
-                  <input
+                  <input id="purchaseform-3"
                     type="number"
                     required
                     min="1"
                     value={formData.numberOfPanels}
                     onChange={(e) => setFormData({ ...formData, numberOfPanels: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-700 transition-colors"
+                    className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
                     placeholder="e.g., 12"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-purple-900 mb-2">
+                <label htmlFor="purchaseform-4" className="block text-sm font-medium text-emerald-900 mb-2">
                   Installation Date *
                 </label>
-                <input
+                <input id="purchaseform-4"
                   type="date"
                   required
                   value={formData.installationDate}
                   onChange={(e) => setFormData({ ...formData, installationDate: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-700 transition-colors"
+                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
                 />
               </div>
             </motion.div>
@@ -206,81 +206,81 @@ export default function PurchaseForm() {
             >
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-purple-900 mb-2">
+                  <label htmlFor="purchaseform-5" className="block text-sm font-medium text-emerald-900 mb-2">
                     EV Brand *
                   </label>
-                  <input
+                  <input id="purchaseform-5"
                     type="text"
                     required
                     value={formData.evBrand}
                     onChange={(e) => setFormData({ ...formData, evBrand: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-700 transition-colors"
+                    className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
                     placeholder="e.g., Tesla, Tata"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-purple-900 mb-2">
+                  <label htmlFor="purchaseform-6" className="block text-sm font-medium text-emerald-900 mb-2">
                     Model *
                   </label>
-                  <input
+                  <input id="purchaseform-6"
                     type="text"
                     required
                     value={formData.evModel}
                     onChange={(e) => setFormData({ ...formData, evModel: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-700 transition-colors"
+                    className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
                     placeholder="e.g., Model 3, Nexon EV"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-purple-900 mb-2">
+                <label htmlFor="purchaseform-7" className="block text-sm font-medium text-emerald-900 mb-2">
                   Battery Capacity (kWh) *
                 </label>
-                <input
+                <input id="purchaseform-7"
                   type="number"
                   required
                   min="0"
                   step="0.1"
                   value={formData.batteryCapacity}
                   onChange={(e) => setFormData({ ...formData, batteryCapacity: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-700 transition-colors"
+                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
                   placeholder="e.g., 40.5"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-purple-900 mb-2">
+                <label htmlFor="purchaseform-8" className="block text-sm font-medium text-emerald-900 mb-2">
                   Vehicle Number *
                 </label>
-                <input
+                <input id="purchaseform-8"
                   type="text"
                   required
                   value={formData.vehicleNumber}
                   onChange={(e) => setFormData({ ...formData, vehicleNumber: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-700 transition-colors"
+                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
                   placeholder="e.g., MH12AB1234"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-purple-900 mb-2">
+                <label htmlFor="purchaseform-9" className="block text-sm font-medium text-emerald-900 mb-2">
                   Purchase Date *
                 </label>
-                <input
+                <input id="purchaseform-9"
                   type="date"
                   required
                   value={formData.purchaseDate}
                   onChange={(e) => setFormData({ ...formData, purchaseDate: e.target.value })}
-                  className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-700 transition-colors"
+                  className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
                 />
               </div>
             </motion.div>
           )}
 
           {purchaseType && (
-            <div className="p-3 rounded-xl bg-purple-50 text-sm text-purple-900">
+            <div className="p-3 rounded-xl bg-emerald-50 text-sm text-emerald-900">
               This claim is recorded as <strong>self-reported</strong>: no invoice or photo is collected, so it is not
               verified. Each solar installation, and each EV registration number, can be claimed once.
             </div>
@@ -304,7 +304,7 @@ export default function PurchaseForm() {
             whileTap={{ scale: purchaseType && !isSubmitting ? 0.98 : 1 }}
             className={`w-full py-4 rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2 transition-all ${
               purchaseType && !isSubmitting && !submitted
-                ? 'bg-gradient-to-r from-purple-700 to-indigo-800 text-white cursor-pointer'
+                ? 'bg-gradient-to-r from-emerald-700 to-emerald-800 text-white cursor-pointer'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
           >
@@ -324,8 +324,8 @@ export default function PurchaseForm() {
           </motion.button>
         </div>
 
-        <div className="mt-6 p-4 bg-purple-50 rounded-xl">
-          <p className="text-sm text-purple-900">
+        <div className="mt-6 p-4 bg-emerald-50 rounded-xl">
+          <p className="text-sm text-emerald-900">
             🎁 <strong>Token Reward:</strong> Tokens are set by the server from the capacity or battery size you report.
           </p>
         </div>

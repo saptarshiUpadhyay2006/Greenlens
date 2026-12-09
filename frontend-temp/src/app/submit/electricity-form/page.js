@@ -209,21 +209,21 @@ export default function ElectricityForm() {
   };
 
   const shell = (children) => (
-    <div className="min-h-screen bg-gradient-to-b from-yellow-50 to-amber-200 py-12 px-4 flex flex-col justify-between">
+    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 flex flex-col justify-between">
       <div className="flex-grow mb-12">
         <motion.div
-          className="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8"
+          className="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-900/5 p-6 sm:p-8"
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-              <Zap className="w-6 h-6 text-yellow-600" />
+            <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
+              <Zap className="w-6 h-6 text-emerald-600" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-yellow-900">Electricity Bill</h1>
-              <p className="text-yellow-700">Log a bill, compare it with your own history, earn tokens</p>
+              <h1 className="text-3xl font-bold text-emerald-900">Electricity Bill</h1>
+              <p className="text-emerald-700">Log a bill, compare it with your own history, earn tokens</p>
             </div>
           </div>
           {children}
@@ -245,32 +245,32 @@ export default function ElectricityForm() {
         <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={onFile} className="hidden" id="bill-upload" disabled={busy} />
         <label
           htmlFor="bill-upload"
-          className="w-full px-4 py-8 border-2 border-dashed border-yellow-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-yellow-600 transition-colors"
+          className="w-full px-4 py-8 border-2 border-dashed border-emerald-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-emerald-600 transition-colors"
         >
-          <Upload className="w-8 h-8 text-yellow-600 mb-2" />
-          <span className="text-sm text-yellow-800 text-center font-medium">
+          <Upload className="w-8 h-8 text-emerald-600 mb-2" />
+          <span className="text-sm text-emerald-800 text-center font-medium">
             {file ? file.name : 'Upload your bill (PDF, JPG or PNG)'}
           </span>
-          <span className="text-xs text-yellow-700 mt-1 text-center">
+          <span className="text-xs text-emerald-700 mt-1 text-center">
             We read the values for you, then you check every one before anything is saved.
           </span>
         </label>
         {busy && (
-          <div className="mt-3 flex items-center justify-center gap-2 text-yellow-800 text-sm font-medium">
-            <div className="w-4 h-4 border-2 border-yellow-700 border-t-transparent rounded-full animate-spin" />
+          <div className="mt-3 flex items-center justify-center gap-2 text-emerald-800 text-sm font-medium">
+            <div className="w-4 h-4 border-2 border-emerald-700 border-t-transparent rounded-full animate-spin" />
             Reading your bill...
           </div>
         )}
-        <div className="my-4 text-center text-sm text-yellow-700">or</div>
+        <div className="my-4 text-center text-sm text-emerald-700">or</div>
         <button
           type="button"
           onClick={startManual}
           disabled={busy}
-          className="w-full py-3 border-2 border-yellow-300 text-yellow-900 rounded-xl font-medium flex items-center justify-center gap-2 hover:border-yellow-600 disabled:opacity-50"
+          className="w-full py-3 border-2 border-emerald-300 text-emerald-900 rounded-xl font-medium flex items-center justify-center gap-2 hover:border-emerald-600 disabled:opacity-50"
         >
           <PencilLine className="w-5 h-5" /> Enter the values manually
         </button>
-        <p className="mt-4 text-xs text-yellow-800">
+        <p className="mt-4 text-xs text-emerald-800">
           Manual entries are marked <strong>self-reported</strong> because there is no bill to check them against.
         </p>
       </>
@@ -281,23 +281,23 @@ export default function ElectricityForm() {
   if (step === 'result' && result) {
     const b = result.benchmark;
     return shell(
-      <div className="space-y-5 text-yellow-900">
+      <div className="space-y-5 text-emerald-900">
         <div className="flex items-center gap-2 text-green-700 font-semibold">
           <CheckCircle className="w-6 h-6" /> Bill for {result.billingMonth} saved
-          <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800">
+          <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
             {result.verification === 'bill_scanned' ? 'from a scanned bill' : 'self-reported'}
           </span>
         </div>
 
         <div className="grid grid-cols-3 gap-3 text-center">
-          <div className="p-3 rounded-xl bg-yellow-50"><div className="text-2xl font-bold">{result.netKwh}</div><div className="text-xs">net kWh</div></div>
-          <div className="p-3 rounded-xl bg-yellow-50"><div className="text-2xl font-bold">{result.co2Kg}</div><div className="text-xs">kg CO2e</div></div>
-          <div className="p-3 rounded-xl bg-yellow-50"><div className="text-2xl font-bold">{result.tokensEarned}</div><div className="text-xs">tokens earned</div></div>
+          <div className="p-3 rounded-xl bg-emerald-50"><div className="text-2xl font-bold">{result.netKwh}</div><div className="text-xs">net kWh</div></div>
+          <div className="p-3 rounded-xl bg-emerald-50"><div className="text-2xl font-bold">{result.co2Kg}</div><div className="text-xs">kg CO2e</div></div>
+          <div className="p-3 rounded-xl bg-emerald-50"><div className="text-2xl font-bold">{result.tokensEarned}</div><div className="text-xs">tokens earned</div></div>
         </div>
         <p className="text-sm">{result.tokensReason}</p>
 
         {result.change && (
-          <div className="p-4 rounded-xl bg-yellow-50 text-sm">
+          <div className="p-4 rounded-xl bg-emerald-50 text-sm">
             <strong>What changed since your last bill</strong>
             <p className="mt-1">{result.change.text}</p>
           </div>
@@ -312,18 +312,18 @@ export default function ElectricityForm() {
         )}
 
         {b?.available ? (
-          <div className="p-4 rounded-xl bg-yellow-50 text-sm">
+          <div className="p-4 rounded-xl bg-emerald-50 text-sm">
             <strong>Reference range for similar homes: {b.p10_kwh} - {b.p90_kwh} kWh (typical {b.p50_kwh})</strong>
             <p className="mt-1">{b.explanation.text}</p>
             <p className="mt-2 text-xs italic">{b.explanation.caveat}</p>
           </div>
         ) : b?.reason ? (
-          <p className="text-sm text-yellow-800">{b.reason}</p>
+          <p className="text-sm text-emerald-800">{b.reason}</p>
         ) : null}
 
         <button
           onClick={() => router.push('/home')}
-          className="w-full py-3 bg-gradient-to-r from-yellow-600 to-amber-700 text-white rounded-xl font-semibold"
+          className="w-full py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl font-semibold"
         >
           Back to dashboard
         </button>
@@ -336,7 +336,7 @@ export default function ElectricityForm() {
     <form onSubmit={submit} className="space-y-5">
       {errorBox}
       {scan && (
-        <div className="p-3 rounded-xl bg-yellow-50 text-sm text-yellow-900 flex gap-2">
+        <div className="p-3 rounded-xl bg-emerald-50 text-sm text-emerald-900 flex gap-2">
           <FileText className="w-5 h-5 shrink-0" />
           <span>
             {scan.confidenceNote} Values marked orange were read with low confidence or more than one candidate
@@ -345,7 +345,7 @@ export default function ElectricityForm() {
         </div>
       )}
       {!scan && (
-        <div className="p-3 rounded-xl bg-yellow-50 text-sm text-yellow-900 flex gap-2">
+        <div className="p-3 rounded-xl bg-emerald-50 text-sm text-emerald-900 flex gap-2">
           <Info className="w-5 h-5 shrink-0" /> Manual entry: this bill will be recorded as self-reported.
         </div>
       )}
@@ -356,7 +356,7 @@ export default function ElectricityForm() {
         const related = check.issues.filter((i) => i.fields?.includes(def.key));
         return (
           <div key={def.key}>
-            <label className="block text-sm font-medium text-yellow-900 mb-1" htmlFor={def.key}>
+            <label className="block text-sm font-medium text-emerald-900 mb-1" htmlFor={def.key}>
               {def.label}
               {scan && <FieldBadge scanField={scanField} />}
             </label>
@@ -366,9 +366,9 @@ export default function ElectricityForm() {
               step={def.type === 'number' ? 'any' : undefined}
               value={form[def.key]}
               onChange={(e) => setField(def.key, e.target.value)}
-              className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none text-yellow-900 transition-colors ${
+              className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none text-emerald-900 transition-colors ${
                 related.some((i) => i.severity === 'error') ? 'border-red-400'
-                  : flagged || related.some((i) => i.severity === 'review') ? 'border-orange-400' : 'border-yellow-300 focus:border-yellow-600'
+                  : flagged || related.some((i) => i.severity === 'review') ? 'border-orange-400' : 'border-emerald-300 focus:border-emerald-600'
               }`}
             />
             {scanField?.alternatives?.length > 0 && (
@@ -381,13 +381,13 @@ export default function ElectricityForm() {
                 ))}
               </p>
             )}
-            {def.help && <p className="text-xs text-yellow-700 mt-1">{def.help}</p>}
+            {def.help && <p className="text-xs text-emerald-700 mt-1">{def.help}</p>}
           </div>
         );
       })}
 
       <div>
-        <label className="block text-sm font-medium text-yellow-900 mb-1" htmlFor="home_type">
+        <label className="block text-sm font-medium text-emerald-900 mb-1" htmlFor="home_type">
           Home type
           {scan && <FieldBadge scanField={scan.fields?.home_type} />}
         </label>
@@ -395,7 +395,7 @@ export default function ElectricityForm() {
           id="home_type"
           value={form.home_type}
           onChange={(e) => setField('home_type', e.target.value)}
-          className="w-full px-4 py-3 border-2 border-yellow-300 rounded-xl focus:outline-none focus:border-yellow-600 text-yellow-900"
+          className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-600 text-emerald-900"
         >
           <option value="">Select home type</option>
           {HOME_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -404,7 +404,7 @@ export default function ElectricityForm() {
 
       {/* Validation results from the server */}
       <div className="space-y-2" aria-live="polite">
-        {check.pending && <p className="text-xs text-yellow-700">Checking values...</p>}
+        {check.pending && <p className="text-xs text-emerald-700">Checking values...</p>}
         {check.duplicate && (
           <div className={`p-3 rounded-xl border text-sm ${SEVERITY_STYLE.error}`}>
             A bill for {form.billing_month} was already submitted. Each month can be logged once.
@@ -437,19 +437,19 @@ export default function ElectricityForm() {
         <button
           type="button"
           onClick={() => { setStep('input'); setError(''); }}
-          className="px-5 py-3 border-2 border-yellow-300 text-yellow-900 rounded-xl font-medium"
+          className="px-5 py-3 border-2 border-emerald-300 text-emerald-900 rounded-xl font-medium"
         >
           Back
         </button>
         <button
           type="submit"
           disabled={!canSubmit}
-          className="flex-1 py-3 bg-gradient-to-r from-yellow-600 to-amber-700 text-white rounded-xl font-semibold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl font-semibold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {busy ? 'Saving...' : 'Confirm & save bill'}
         </button>
       </div>
-      <p className="text-xs text-yellow-800">
+      <p className="text-xs text-emerald-800">
         Tokens depend on how your use compares with your own past bills (or, for your first bills, with a reference range
         for similar homes). Nothing is saved until you confirm.
       </p>

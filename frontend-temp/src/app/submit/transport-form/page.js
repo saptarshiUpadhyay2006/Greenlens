@@ -54,28 +54,28 @@ export default function TransportForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-cyan-200 py-12 px-4 text-blue-700 flex flex-col justify-between">
+    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 text-emerald-700 flex flex-col justify-between">
       <div className="flex-grow mb-12">
         <motion.div
-          className="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8"
+          className="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-900/5 p-6 sm:p-8"
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-            <Car className="w-6 h-6 text-blue-700" />
+          <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
+            <Car className="w-6 h-6 text-emerald-700" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-blue-900">Transport Mode</h1>
-            <p className="text-blue-700">Earn tokens for sustainable commuting</p>
+            <h1 className="text-3xl font-bold text-emerald-900">Transport Mode</h1>
+            <p className="text-emerald-700">Earn tokens for sustainable commuting</p>
           </div>
         </div>
 
         <div className="space-y-6">
           {/* EV or Not */}
           <div>
-            <label className="block text-sm font-medium text-blue-900 mb-3">
+            <label className="block text-sm font-medium text-emerald-900 mb-3">
               Is your vehicle Electric? *
             </label>
             <div className="flex gap-4">
@@ -84,8 +84,8 @@ export default function TransportForm() {
                 onClick={() => setIsEV(true)}
                 className={`flex-1 py-3 rounded-xl font-medium transition-all cursor-pointer ${
                   isEV === true
-                    ? 'bg-blue-700 text-white shadow-lg'
-                    : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                    ? 'bg-emerald-700 text-white shadow-lg'
+                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
                 }`}
               >
                 Yes, EV
@@ -95,8 +95,8 @@ export default function TransportForm() {
                 onClick={() => setIsEV(false)}
                 className={`flex-1 py-3 rounded-xl font-medium transition-all cursor-pointer ${
                   isEV === false
-                    ? 'bg-blue-700 text-white shadow-lg'
-                    : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                    ? 'bg-emerald-700 text-white shadow-lg'
+                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
                 }`}
               >
                 No, Non-EV
@@ -111,7 +111,7 @@ export default function TransportForm() {
               animate={{ opacity: 1, height: 'auto' }}
               transition={{ duration: 0.3 }}
             >
-              <label className="block text-sm font-medium text-blue-900 mb-3">
+              <label className="block text-sm font-medium text-emerald-900 mb-3">
                 Vehicle Type *
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -122,8 +122,8 @@ export default function TransportForm() {
                     onClick={() => setVehicleType(type)}
                     className={`py-3 rounded-xl font-medium transition-all cursor-pointer ${
                       vehicleType === type
-                        ? 'bg-blue-700 text-white shadow-lg'
-                        : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                        ? 'bg-emerald-700 text-white shadow-lg'
+                        : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
                     }`}
                   >
                     <div className="text-sm capitalize">{type.replace('-', ' ')}</div>
@@ -139,9 +139,9 @@ export default function TransportForm() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               transition={{ duration: 0.3 }}
-              className="space-y-2 p-5 bg-blue-50/50 rounded-2xl border border-blue-200"
+              className="space-y-2 p-5 bg-emerald-50/50 rounded-2xl border border-emerald-200"
             >
-              <label className="block text-sm font-medium text-blue-900" htmlFor="trip-distance">
+              <label className="block text-sm font-medium text-emerald-900" htmlFor="trip-distance">
                 Distance travelled (km) *
               </label>
               <input
@@ -152,10 +152,10 @@ export default function TransportForm() {
                 step="0.1"
                 value={distance}
                 onChange={(e) => setDistance(e.target.value)}
-                className="w-full px-4 py-3 border-2 border-blue-300 rounded-xl focus:outline-none focus:border-blue-700 bg-white transition-colors text-blue-800"
+                className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 bg-white transition-colors text-emerald-800"
                 placeholder="e.g., 12.5"
               />
-              <p className="text-xs text-blue-800">
+              <p className="text-xs text-emerald-800">
                 Trips are self-reported: enter the distance from your odometer, a maps app or a ticket. Each submission
                 logs one trip.
               </p>
@@ -168,9 +168,9 @@ export default function TransportForm() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               transition={{ duration: 0.3 }}
-              className="p-4 bg-blue-50 rounded-xl"
+              className="p-4 bg-emerald-50 rounded-xl"
             >
-              <p className="text-sm text-blue-900">
+              <p className="text-sm text-emerald-900">
                 🎉 Excellent choice! {vehicleType === 'cycle' ? 'Cycling' : 'Public transport'} is 
                 one of the most sustainable ways to travel. The reward is calculated from the emissions of the mode you chose.
               </p>
@@ -194,7 +194,7 @@ export default function TransportForm() {
             whileTap={{ scale: vehicleType && !isSubmitting ? 0.98 : 1 }}
             className={`w-full py-4 rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2 transition-all ${
               vehicleType && !isSubmitting && !submitted
-                ? 'bg-gradient-to-r from-blue-700 to-cyan-800 text-white cursor-pointer'
+                ? 'bg-gradient-to-r from-emerald-700 to-emerald-800 text-white cursor-pointer'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
           >
@@ -214,8 +214,8 @@ export default function TransportForm() {
           </motion.button>
         </div>
 
-        <div className="mt-6 p-4 bg-blue-50 rounded-xl">
-          <p className="text-sm text-blue-900">
+        <div className="mt-6 p-4 bg-emerald-50 rounded-xl">
+          <p className="text-sm text-emerald-900">
             🚗 <strong>Token Reward:</strong> Tokens come from the estimated emissions of your trip for the mode you chose. Trips are self-reported and are not verified.
           </p>
         </div>

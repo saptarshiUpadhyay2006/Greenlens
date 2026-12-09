@@ -155,9 +155,9 @@ const SubmitPage = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {/* Select Product */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-extrabold text-emerald-950 uppercase tracking-wider">Select Product *</label>
+                  <label htmlFor="redeem-1" className="text-xs font-extrabold text-emerald-950 uppercase tracking-wider">Select Product *</label>
                   <div className="relative">
-                    <select
+                    <select id="redeem-1"
                       name="productId"
                       value={form.productId}
                       onChange={handleChange}
@@ -175,9 +175,9 @@ const SubmitPage = () => {
 
                 {/* Quantity */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-extrabold text-emerald-950 uppercase tracking-wider">Quantity *</label>
+                  <label htmlFor="redeem-2" className="text-xs font-extrabold text-emerald-950 uppercase tracking-wider">Quantity *</label>
                   <div className="relative">
-                    <input
+                    <input id="redeem-2"
                       name="quantity"
                       type="number"
                       min="1"

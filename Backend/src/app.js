@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import multer from "multer";
 import { allowedOrigins } from "./config/env.js";
 import { makeAuthMiddleware } from "./middlewares/auth.middleware.js";
@@ -16,6 +17,13 @@ import { ApiError } from "./utils/apiError.js";
 export function createApp({ verifyToken, rateLimits = true } = {}) {
   const app = express();
   app.set("trust proxy", 1); // behind Render's proxy, so rate limits see the real client IP
+
+  app.disable("x-powered-by");
+  // JSON API only, so a locked-down CSP is safe; helmet also sets nosniff, HSTS, frame and referrer rules.
+  app.use(helmet({
+    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    crossOriginResourcePolicy: { policy: "cross-origin" }, // the Vercel frontend reads these responses
+  }));
 
   const origins = allowedOrigins();
   app.use(cors({

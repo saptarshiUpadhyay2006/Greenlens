@@ -54,57 +54,57 @@ export default function SolarForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-200 py-12 px-4 flex flex-col justify-between">
+    <div className="min-h-screen bg-gradient-to-br from-[#f3f9f6] via-[#eef7f2] to-[#e6f4f1] py-12 px-4 flex flex-col justify-between">
       <div className="flex-grow mb-12">
         <motion.div
-          className="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8"
+          className="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-900/5 p-6 sm:p-8"
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
-            <Sun className="w-6 h-6 text-amber-700" />
+          <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
+            <Sun className="w-6 h-6 text-emerald-700" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-amber-900">Solar Power</h1>
-            <p className="text-amber-700">Earn tokens for renewable energy generation</p>
+            <h1 className="text-3xl font-bold text-emerald-900">Solar Power</h1>
+            <p className="text-emerald-700">Earn tokens for renewable energy generation</p>
           </div>
         </div>
 
         <div className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-amber-900 mb-2">
+            <label htmlFor="solarform-1" className="block text-sm font-medium text-emerald-900 mb-2">
               Solar Company/Provider *
             </label>
-            <input
+            <input id="solarform-1"
               type="text"
               required
               value={formData.company}
               onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-amber-300 rounded-xl focus:outline-none focus:border-amber-700 transition-colors"
+              className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
               placeholder="e.g., SunPower, Tesla Solar"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-amber-900 mb-2">
+            <label htmlFor="solarform-2" className="block text-sm font-medium text-emerald-900 mb-2">
               Units Generated (kWh) *
             </label>
-            <input
+            <input id="solarform-2"
               type="number"
               required
               min="0"
               step="0.01"
               value={formData.unitsGenerated}
               onChange={(e) => setFormData({ ...formData, unitsGenerated: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-amber-300 rounded-xl focus:outline-none focus:border-amber-700 transition-colors"
+              className="w-full px-4 py-3 border-2 border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-700 transition-colors"
               placeholder="e.g., 320"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-amber-900 mb-2">
+            <label htmlFor="solar-upload" className="block text-sm font-medium text-emerald-900 mb-2">
               Upload Solar Generation Bill/Report *
             </label>
             <div className="relative">
@@ -117,14 +117,14 @@ export default function SolarForm() {
               />
               <label
                 htmlFor="solar-upload"
-                className="w-full px-4 py-6 border-2 border-dashed border-amber-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-amber-700 transition-colors"
+                className="w-full px-4 py-6 border-2 border-dashed border-emerald-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-emerald-700 transition-colors"
               >
-                <Upload className="w-8 h-8 text-amber-650 mb-2" />
-                <span className="text-sm text-amber-700">
+                <Upload className="w-8 h-8 text-emerald-650 mb-2" />
+                <span className="text-sm text-emerald-700">
                   {formData.billFile ? formData.billFile.name : 'Click to upload document (PDF, JPG, PNG)'}
                 </span>
               </label>
-              <p className="text-xs text-amber-700 mt-2">
+              <p className="text-xs text-emerald-700 mt-2">
                 Uploads may be checked automatically. The generated kWh on the document should match what you enter above.
               </p>
             </div>
@@ -145,7 +145,7 @@ export default function SolarForm() {
             disabled={isSubmitting || submitted}
             whileHover={{ scale: isSubmitting ? 1 : 1.02 }}
             whileTap={{ scale: isSubmitting ? 1 : 0.98 }}
-            className="w-full py-4 bg-gradient-to-r from-amber-700 to-orange-800 text-white rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+            className="w-full py-4 bg-gradient-to-r from-emerald-700 to-emerald-800 text-white rounded-xl font-semibold shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <>
@@ -163,8 +163,8 @@ export default function SolarForm() {
           </motion.button>
         </div>
 
-        <div className="mt-6 p-4 bg-amber-50 rounded-xl">
-          <p className="text-sm text-amber-900">
+        <div className="mt-6 p-4 bg-emerald-50 rounded-xl">
+          <p className="text-sm text-emerald-900">
             ☀️ <strong>Token Reward:</strong> Earn Green Tokens calculated dynamically based on your renewable energy generated.
           </p>
         </div>

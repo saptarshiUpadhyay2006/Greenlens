@@ -1,179 +1,75 @@
-import React, { useState, useEffect, useRef } from 'react'
+'use client';
+import React, { useEffect, useRef, useState } from 'react';
+
+// The artwork already carries its own headline, so the readable caption sits under it
+// instead of being painted on top (which produced overlapping text).
+const cards = [
+  {
+    src: '/carousel1.png',
+    alt: 'Track smartly',
+    title: 'Track Smartly',
+    text: 'Measure your daily, weekly and monthly emissions through simple logs and bill scans.',
+  },
+  {
+    src: '/carousel2.png',
+    alt: 'Get personalized insights',
+    title: 'Get Personalized Insights',
+    text: 'Learn which habits have the biggest impact and get science-backed suggestions to improve them.',
+  },
+  {
+    src: '/carousel3.png',
+    alt: 'Earn and redeem green tokens',
+    title: 'Earn & Redeem Green Tokens',
+    text: 'Every eco-friendly action earns Green Tokens, redeemable for eco products and rewards.',
+  },
+];
 
 function WhatWeDo() {
-  const [hoveredIndex, setHoveredIndex] = useState(1);
-  const [isVisible, setIsVisible] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const sectionRef = useRef(null);
-
-  const images = [
-    {
-      src: "/carousel1.png",
-      alt: "Track Smartly - Measure your daily, weekly, and monthly emissions automatically through simple logs and connected devices.",
-    },
-    {
-      src: "/carousel2.png",
-      alt: "Get Personalized Insights - Learn which habits have the biggest impact — and get science-backed suggestions to improve them.",
-    },
-    {
-      src: "/carousel3.png",
-      alt: "Earn & Redeem Green Tokens - Every eco-friendly action earns you Green Tokens, redeemable for eco products, donations, or rewards.",
-    }
-  ];
+  const [visible, setVisible] = useState(false);
+  const ref = useRef(null);
 
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const node = ref.current;
+    if (!node) return;
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setVisible(true), { threshold: 0.1 });
+    io.observe(node);
+    return () => io.disconnect();
   }, []);
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-        }
-      },
-      {
-        threshold: 0.1,
-      }
-    );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => {
-      if (sectionRef.current) {
-        observer.unobserve(sectionRef.current);
-      }
-    };
-  }, []);
-
-  const getCardStyle = (index) => {
-    const isHovered = hoveredIndex === index;
-    if (isMobile) {
-      return {
-        width: '100%',
-        maxWidth: '300px',
-        height: '380px',
-        transition: 'transform 0.3s ease-in-out',
-        transform: isHovered ? 'scale(1.03)' : 'scale(1)',
-      };
-    }
-    return {
-      height: isHovered ? '85%' : '75%',
-      transition: 'height 0.4s ease-in-out, transform 0.4s ease-in-out',
-      transform: isHovered ? 'scale(1.02)' : 'scale(1)',
-    };
-  };
+  const reveal = (delay = 0) => ({
+    opacity: visible ? 1 : 0,
+    transform: visible ? 'translateY(0)' : 'translateY(32px)',
+    transition: `opacity 0.8s ease-out ${delay}s, transform 0.8s ease-out ${delay}s`,
+  });
 
   return (
-    <div 
-      ref={sectionRef}
-      className='relative bg-gradient-to-b from-[#A5D6A7] to-[#E8F5E9] min-h-screen h-auto md:h-screen py-16 md:py-0 flex flex-col justify-evenly items-center overflow-hidden'
-    >
-      <h1 
-        className='text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black uppercase text-[#212121] text-center px-4 tracking-tight z-10'
-        style={{
-          opacity: isVisible ? 1 : 0,
-          transform: isVisible ? 'translateY(0)' : 'translateY(50px)',
-          transition: 'opacity 0.8s ease-out, transform 0.8s ease-out',
-        }}
-      >
-        We Don&apos;t Just Track. <span className="text-emerald-700 block sm:inline mt-2 sm:mt-0">We Transform.</span>
-      </h1>
-      
-      {/* Decorative SVG Blobs */}
-      <svg
-        viewBox="0 0 200 200"
-        className="absolute top-[40%] left-[8%] opacity-20 pointer-events-none hidden md:block"
-        style={{ width: '500px', height: '500px' }}
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          fill="#77AA41"
-          d="M45.6,-15.3C54.5,12.7,54.1,43.2,39.4,53.8C24.7,64.4,-4.3,55,-28,37.9C-51.8,20.8,-70.3,-4,-64.8,-27.3C-59.3,-50.7,-29.6,-72.4,-5.7,-70.6C18.3,-68.7,36.6,-43.3,45.6,-15.3Z"
-          transform="translate(100 100)"
-        />
-      </svg>
+    <div ref={ref} className="relative overflow-hidden bg-gradient-to-b from-[#A5D6A7] to-[#E8F5E9] py-20 md:py-28">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-1/3 hidden h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl md:block" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-10 hidden h-[28rem] w-[28rem] rounded-full bg-teal-300/20 blur-3xl md:block" />
 
-      <svg
-        viewBox="0 0 200 200"
-        className="absolute top-[35%] right-[5%] opacity-15 pointer-events-none hidden md:block"
-        style={{ width: '600px', height: '600px' }}
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          fill="#4CAF50"
-          d="M39.5,-65.4C48.9,-55.5,53.3,-40.3,58.6,-25.6C63.9,-10.9,70.1,3.3,68.2,16.8C66.3,30.3,56.3,43.1,43.8,50.9C31.3,58.7,16.1,61.5,0.5,60.7C-15.1,59.9,-30.2,55.5,-43.3,47.9C-56.4,40.3,-67.5,29.5,-71.8,16.2C-76.1,2.9,-73.6,-12.9,-66.3,-25.5C-59,-38.1,-46.9,-47.5,-34.2,-56.3C-21.5,-65.1,-8.2,-73.3,4.3,-79.5C16.8,-85.7,30.1,-75.3,39.5,-65.4Z"
-          transform="translate(100 100)"
-        />
-      </svg>
+      <div className="relative mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+        <h2 style={reveal()} className="mx-auto max-w-4xl text-center text-4xl font-extrabold leading-tight tracking-tight text-emerald-950 sm:text-5xl lg:text-6xl">
+          We don&apos;t just track. <span className="text-emerald-700">We transform.</span>
+        </h2>
 
-      <svg
-        viewBox="0 0 200 200"
-        className="absolute bottom-[15%] left-[12%] opacity-25 pointer-events-none hidden md:block"
-        style={{ width: '400px', height: '400px' }}
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          fill="#81C784"
-          d="M31.8,-52.3C41.9,-43.5,51.4,-34.8,56.8,-23.8C62.2,-12.8,63.5,0.6,60.3,12.8C57.1,25,49.4,36.1,39.5,44.3C29.6,52.5,17.5,57.8,4.2,60.6C-9.1,63.4,-23.6,63.7,-35.8,57.4C-48,51.1,-57.9,38.2,-63.4,23.8C-68.9,9.4,-70,-6.5,-65.3,-20.2C-60.6,-33.9,-50.1,-45.4,-38.1,-53.7C-26.1,-62,-12.1,-67.1,0.3,-67.6C12.7,-68.1,21.7,-61.1,31.8,-52.3Z"
-          transform="translate(100 100)"
-        />
-      </svg>
-
-      <div 
-        className='img-container relative h-auto md:h-[65%] w-[90%] md:w-[80%] bg-emerald-50/20 md:bg-emerald-50/30 rounded-3xl backdrop-blur-3xl flex flex-col md:flex-row justify-evenly items-center gap-8 md:gap-4 p-8 md:p-0 z-10 shadow-xl border border-emerald-500/20'
-        style={{
-          opacity: isVisible ? 1 : 0,
-          transform: isVisible ? 'translateY(0)' : 'translateY(80px)',
-          transition: 'opacity 1s ease-out 0.3s, transform 1s ease-out 0.3s',
-        }}
-      >
-        {images.map((image, index) => (
-          <div
-            key={index}
-            className='aspect-4/5 bg-emerald-800 rounded-2xl cursor-pointer relative overflow-hidden group shadow-lg flex flex-col justify-end border border-white/10'
-            style={{
-              ...getCardStyle(index),
-              backgroundImage: `url(${image.src})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              opacity: isVisible ? 1 : 0,
-              transform: isVisible 
-                ? `${isMobile ? 'translateY(0)' : `translateY(0) ${hoveredIndex === index ? 'scale(1.02)' : 'scale(1)'}`}`
-                : 'translateY(100px)',
-              transition: `
-                height 0.4s ease-in-out,
-                opacity 1s ease-out ${0.5 + index * 0.15}s,
-                transform 0.4s ease-in-out
-              `,
-            }}
-            onMouseEnter={() => setHoveredIndex(index)}
-            onMouseLeave={() => setHoveredIndex(1)}
-          >
-            {/* Gradient overlay for readability */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent opacity-90 transition-opacity duration-300 group-hover:from-black/95" />
-            
-            {/* Card text content */}
-            <div className="relative z-10 p-5 text-left text-white transform transition-transform duration-300">
-              <h3 className="text-lg md:text-xl font-bold mb-1.5 tracking-tight text-white drop-shadow-sm">
-                {image.alt.split(" - ")[0]}
-              </h3>
-              <p className="text-xs md:text-sm text-gray-200/90 leading-snug drop-shadow-sm font-medium">
-                {image.alt.split(" - ")[1]}
-              </p>
-            </div>
-          </div>
-        ))}
+        <ul className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+          {cards.map((c, i) => (
+            <li
+              key={c.title}
+              style={reveal(0.15 + i * 0.12)}
+              className="group overflow-hidden rounded-3xl border border-white/60 bg-white/80 shadow-lg shadow-emerald-900/10 backdrop-blur transition-transform duration-300 hover:-translate-y-1.5"
+            >
+              <img src={c.src} alt={c.alt} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+              <div className="p-6">
+                <h3 className="text-xl font-bold text-emerald-950">{c.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{c.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
-  )
+  );
 }
 
-export default WhatWeDo
+export default WhatWeDo;

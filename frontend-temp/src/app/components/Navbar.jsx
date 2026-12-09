@@ -2,195 +2,134 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
-import Lenis from 'lenis'
 import { useUser } from '@clerk/nextjs'
 import { Menu, X } from 'lucide-react'
+
+const leftNavItems = [
+  { name: 'About', href: '#about' },
+  { name: 'Our Impact', href: '#impact' },
+]
+const rightNavItems = [
+  { name: 'How It Works', href: '#how-it-works' },
+  { name: 'Connect', href: '#connect' },
+]
 
 export default function Navbar() {
   const { isSignedIn } = useUser()
   const [activeSection, setActiveSection] = useState('#hero')
   const [isOpen, setIsOpen] = useState(false)
 
-  const leftNavItems = [
-    { name: 'About', href: '#about' },
-    { name: 'Our Impact', href: '#impact' },
-  ]
-
-  const rightNavItems = [
-    { name: 'How It Works', href: '#how-it-works' },
-    { name: 'Connect', href: '#connect' },
-  ]
-
-  // Initialize Lenis once for smooth scrolling
+  // Highlight the link of the section in the middle of the screen.
   useEffect(() => {
-    let lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    })
-
-    // Update active section on scroll
     const handleScroll = () => {
-      const sections = document.querySelectorAll('section[id]')
-      let current = '#hero'
       const scrollPos = window.scrollY + window.innerHeight / 2
-
-      sections.forEach((section) => {
-        const top = section.offsetTop
-        const height = section.offsetHeight
-        if (scrollPos >= top && scrollPos < top + height) {
+      let current = '#hero'
+      document.querySelectorAll('section[id]').forEach((section) => {
+        if (scrollPos >= section.offsetTop && scrollPos < section.offsetTop + section.offsetHeight) {
           current = `#${section.id}`
         }
       })
-
       setActiveSection(current)
     }
-
-    window.addEventListener('scroll', handleScroll)
+    window.addEventListener('scroll', handleScroll, { passive: true })
     handleScroll()
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll)
-      lenis.destroy()
-    }
+    return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // Smooth scroll on click
-  const handleClick = (e, href) => {
-    e.preventDefault()
-    const target = document.querySelector(href)
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }
+  // Close the mobile menu with Escape.
+  useEffect(() => {
+    if (!isOpen) return
+    const onKey = (e) => e.key === 'Escape' && setIsOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen])
 
-  const handleMobileClick = (e, href) => {
-    handleClick(e, href)
-    setIsOpen(false)
-  }
+  // The page's smooth-scroll handler (page.js) animates every #anchor click; this only closes the menu.
+  const linkClass = (href) =>
+    `rounded-full px-3 py-1.5 text-[15px] font-semibold transition-colors ${
+      activeSection === href ? 'bg-emerald-100 text-emerald-900' : 'text-emerald-950/80 hover:bg-emerald-50 hover:text-emerald-900'
+    }`
+
+  const cta = isSignedIn ? { href: '/home', label: 'Dashboard' } : { href: '/auth', label: 'Login' }
 
   return (
-    <>
-      {/* Desktop Navbar (Large Screens) */}
-      <motion.nav 
+    <header>
+      {/* Desktop */}
+      <motion.nav
+        aria-label="Main"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
-        className='fixed top-4 left-1/2 -translate-x-1/2 z-50 
-                   bg-white/20 backdrop-blur-xl border border-white/30 
-                   rounded-full shadow-lg px-8 py-3 hidden md:flex items-center 
-                   justify-center space-x-8'
+        transition={{ duration: 0.6 }}
+        className="fixed left-1/2 top-4 z-50 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-emerald-900/10 bg-white/85 px-4 py-2 shadow-lg shadow-emerald-900/10 backdrop-blur-xl md:flex"
       >
-        {/* Left Nav Items */}
-        <div className='flex space-x-6'>
-          {leftNavItems.map((item, i) => (
-            <a
-              key={i}
-              href={item.href}
-              onClick={(e) => handleClick(e, item.href)}
-              className={`font-semibold text-base transition-all duration-300 hover:text-[#2E7D32] hover:scale-105 ${
-                activeSection === item.href ? 'text-[#2E7D32]' : 'text-[#1B5E20]'
-              }`}
-            >
-              {item.name}
-            </a>
-          ))}
-        </div>
+        {leftNavItems.map((item) => (
+          <a key={item.href} href={item.href} aria-current={activeSection === item.href ? 'true' : undefined} className={linkClass(item.href)}>
+            {item.name}
+          </a>
+        ))}
 
-        {/* Center Logo */}
-        <Link href="/home" className='mx-6 shrink-0'>
-          <img
-            src="/greenlens_logo.svg"
-            alt="GreenLens"
-            className="h-12 w-12 hover:scale-110 transition-transform duration-300 cursor-pointer drop-shadow-sm"
-          />
+        <Link href="/home" aria-label="GreenLens home" className="mx-3 shrink-0">
+          <img src="/greenlens_logo.svg" alt="" className="h-11 w-11 transition-transform duration-300 hover:scale-110" />
         </Link>
 
-        {/* Right Nav Items + CTA */}
-        <div className='flex items-center space-x-6'>
-          {rightNavItems.map((item, i) => (
-            <a
-              key={i}
-              href={item.href}
-              onClick={(e) => handleClick(e, item.href)}
-              className={`font-semibold text-base transition-all duration-300 hover:text-[#2E7D32] hover:scale-105 ${
-                activeSection === item.href ? 'text-[#2E7D32]' : 'text-[#1B5E20]'
-              }`}
-            >
-              {item.name}
-            </a>
-          ))}
+        {rightNavItems.map((item) => (
+          <a key={item.href} href={item.href} aria-current={activeSection === item.href ? 'true' : undefined} className={linkClass(item.href)}>
+            {item.name}
+          </a>
+        ))}
 
-          {/* Login / Signup Button */}
-          <Link
-            href={isSignedIn ? "/home" : "/auth"}
-            className='bg-[#1B5E20] text-[#E8F5E9] font-semibold text-base px-5 py-2.5 rounded-full shadow-md transition-all duration-300 hover:bg-[#2E7D32] hover:scale-105 shrink-0'
-          >
-            {isSignedIn ? "Dashboard" : "Login"}
-          </Link>
-        </div>
+        <Link href={cta.href} className="ml-2 shrink-0 rounded-full bg-emerald-800 px-5 py-2 text-[15px] font-semibold text-emerald-50 shadow-md transition hover:bg-emerald-700">
+          {cta.label}
+        </Link>
       </motion.nav>
 
-      {/* Mobile Navbar (Small Screens) */}
+      {/* Mobile */}
       <motion.nav
+        aria-label="Main"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
-        className='fixed top-4 left-4 right-4 z-50 
-                   bg-white/40 backdrop-blur-xl border border-white/40 
-                   rounded-full shadow-lg px-6 py-2.5 flex md:hidden items-center 
-                   justify-between'
+        transition={{ duration: 0.6 }}
+        className="fixed inset-x-3 top-3 z-50 flex items-center justify-between rounded-full border border-emerald-900/10 bg-white/90 px-4 py-2 shadow-lg shadow-emerald-900/10 backdrop-blur-xl md:hidden"
       >
-        {/* Left Logo */}
-        <Link href="/home" className='flex items-center gap-2 shrink-0'>
-          <img
-            src="/greenlens_logo.svg"
-            alt="GreenLens"
-            className="h-10 w-10 cursor-pointer drop-shadow-sm"
-          />
-          <span className="font-extrabold text-emerald-950 text-base tracking-tight">GreenLens</span>
+        <Link href="/home" className="flex min-w-0 items-center gap-2">
+          <img src="/greenlens_logo.svg" alt="" className="h-9 w-9 shrink-0" />
+          <span className="truncate text-base font-extrabold tracking-tight text-emerald-950">GreenLens</span>
         </Link>
 
-        <div className="flex items-center gap-3">
-          {/* Quick CTA */}
-          <Link
-            href={isSignedIn ? "/home" : "/auth"}
-            className='bg-[#1B5E20] text-[#E8F5E9] font-bold text-xs px-4 py-2 rounded-full shadow-md hover:bg-[#2E7D32] shrink-0'
-          >
-            {isSignedIn ? "Dashboard" : "Login"}
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href={cta.href} className="rounded-full bg-emerald-800 px-4 py-2 text-sm font-bold text-emerald-50 shadow-md hover:bg-emerald-700">
+            {cta.label}
           </Link>
-
-          {/* Hamburger Menu Toggle */}
           <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="p-1.5 rounded-full bg-emerald-50 border border-emerald-100 text-[#1B5E20] hover:bg-emerald-100 transition-colors shrink-0"
-            aria-label="Toggle Menu"
+            type="button"
+            onClick={() => setIsOpen((o) => !o)}
+            aria-expanded={isOpen}
+            aria-controls="mobile-menu"
+            aria-label={isOpen ? 'Close menu' : 'Open menu'}
+            className="grid h-10 w-10 place-items-center rounded-full border border-emerald-100 bg-emerald-50 text-emerald-900 transition-colors hover:bg-emerald-100"
           >
-            {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </motion.nav>
 
-      {/* Mobile Menu Overlay Dropdown */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            id="mobile-menu"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
-            className="fixed top-20 left-4 right-4 z-40 md:hidden 
-                       bg-white/95 backdrop-blur-2xl border border-emerald-100/50
-                       rounded-3xl shadow-xl p-6 flex flex-col space-y-4"
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-3 top-[4.5rem] z-40 flex flex-col rounded-3xl border border-emerald-100 bg-white/95 p-3 shadow-xl backdrop-blur-2xl md:hidden"
           >
-            {/* Vertically Stacked Links */}
-            {[...leftNavItems, ...rightNavItems].map((item, i) => (
+            {[...leftNavItems, ...rightNavItems].map((item) => (
               <a
-                key={i}
+                key={item.href}
                 href={item.href}
-                onClick={(e) => handleMobileClick(e, item.href)}
-                className={`font-semibold text-lg py-3 border-b border-emerald-50/50 transition-all duration-300 ${
-                  activeSection === item.href ? 'text-[#2E7D32]' : 'text-[#1B5E20]'
-                }`}
+                onClick={() => setIsOpen(false)}
+                aria-current={activeSection === item.href ? 'true' : undefined}
+                className={`rounded-2xl px-4 py-3 text-lg font-semibold ${activeSection === item.href ? 'bg-emerald-100 text-emerald-900' : 'text-emerald-950/85 hover:bg-emerald-50'}`}
               >
                 {item.name}
               </a>
@@ -198,6 +137,6 @@ export default function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </header>
   )
 }

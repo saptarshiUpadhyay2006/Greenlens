@@ -16,15 +16,15 @@ export default function AuthPanel() {
   ];
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
       {/* LEFT: Clerk SignUp */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white  ">
-        <div className="w-full max-w-md">
+      <div className="flex w-full items-center justify-center bg-white px-4 py-10 sm:p-8 md:w-1/2">
+        <div className="w-full min-w-0 max-w-md">
           <div className="mb-6 text-[#212121]">
             <h1 className="text-3xl font-semibold text-eco-dark">Join GreenLens</h1>
             <p className="text-sm text-gray-500"> {`Create an account — it's fast and secure.`} </p>
           </div>
-          <div className="bg-white rounded-xl shadow-lg p-6 border border-emerald-50">
+          <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-emerald-100 bg-white p-2 shadow-lg shadow-emerald-900/5 sm:p-4">
             <SignUp
   routing="hash"
   fallbackRedirectUrl="/"
@@ -37,9 +37,9 @@ export default function AuthPanel() {
     },
     elements: {
       formButtonPrimary: 'bg-eco-green text-white hover:opacity-90',
-      card: 'bg-white shadow-none',
-      rootBox: 'w-full',
-      cardBox: 'shadow-none',
+      card: 'bg-white shadow-none w-full max-w-full',
+      rootBox: 'w-full max-w-full',
+      cardBox: 'shadow-none w-full max-w-full',
       formFieldInput: 'py-2',
       formFieldLabel: 'mb-1',
       form: 'gap-3',

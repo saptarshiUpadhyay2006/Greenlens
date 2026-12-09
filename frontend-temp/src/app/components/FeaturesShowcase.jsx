@@ -18,7 +18,7 @@ export default function FeaturesShowcase() {
   }, []);
 
   return (
-    <div className="min-h-screen w-screen bg-[#fafdfb] flex flex-col justify-center overflow-hidden relative font-sans py-20">
+    <div className="min-h-screen w-full bg-[#fafdfb] flex flex-col justify-center overflow-hidden relative font-sans py-20">
       {/* Decorative Blur Backgrounds */}
       <div className="absolute top-[20%] left-[-10%] w-[45%] h-[45%] rounded-full bg-emerald-400/5 blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[20%] right-[-10%] w-[45%] h-[45%] rounded-full bg-teal-400/5 blur-[120px] pointer-events-none" />
